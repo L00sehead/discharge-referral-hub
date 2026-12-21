@@ -128,7 +128,7 @@ export function TriageForm({ r, onDone, escalated }: FormProps & { escalated: bo
           ) : (
             <SelectField label="Initial triage decision" value={decision} placeholder="Choose a decision" options={INITIAL_DECISIONS} onChange={(value) => { setDecision(value); suggest(pathway, value); }} />
           )}
-          <SelectField label={r.triagedAt === null && pathwayOptional(decision || null) ? "Triaged pathway (optional)" : "Triaged pathway"} value={pathway} placeholder="Choose a pathway" options={PATHWAYS} onChange={(value) => { setPathway(value); suggest(value, decision); }} />
+          <SelectField field="Triaged pathway" label={r.triagedAt === null && pathwayOptional(decision || null) ? "Triaged pathway (optional)" : "Triaged pathway"} value={pathway} placeholder="Choose a pathway" options={PATHWAYS} onChange={(value) => { setPathway(value); suggest(value, decision); }} />
           <SelectField label="Next status" hint="Suggested from the pathway. Change it if needed." value={status} placeholder="Choose a status" options={OPEN_STATUSES} onChange={setStatus} />
           <TextField label="Second practitioner" value={second} onChange={setSecond} />
         </div>

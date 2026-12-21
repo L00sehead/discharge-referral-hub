@@ -59,7 +59,7 @@ export function generateReferrals(now: number, seed = 2026): Referral[] {
   const pick = <T,>(a: readonly T[]): T => a[Math.floor(r() * a.length)] as T;
   const between = (a: number, b: number) => Math.floor(a + r() * (b - a + 1));
   const weighted = (a: [string, number][]) => { let n = r() * a.reduce((s, x) => s + x[1], 0); for (const [v, w] of a) { n -= w; if (n <= 0) return v; } return a[0]?.[0] ?? ""; };
-  const staff = (role: Role) => pick(STAFF[role]);
+  const staff = (role: keyof typeof STAFF) => pick(STAFF[role]);
   const startOfToday = new Date(now); startOfToday.setHours(0, 0, 0, 0); const today = startOfToday.getTime();
   const byKey = new Map(SCENARIOS.map((s) => [s.key, s]));
   let id = HERO_ID + 1;

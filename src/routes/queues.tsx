@@ -8,6 +8,7 @@ import { QUEUES, type Queue, type Referral } from "@/domain/types";
 import { HOME_QUEUE, QUEUE_INFO, formatNhs, nextToPickUp, overTwoHours, pickUp, queueList, waitText } from "@/domain/workflow";
 import { useNow } from "@/hooks/use-now";
 import { errorMessage, formatDateTime } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { matchesSearch, openRows } from "@/lib/queue-search";
 
 export const Route = createFileRoute("/queues")({
@@ -39,10 +40,11 @@ function Page() {
 
 function QueuesView({ state }: { state: DemoState }) {
   const { role, referrals } = state;
+  usePermissions(); // redraw when an admin changes who works a queue
   const now = useNow();
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const queue: Queue = QUEUES.find((q) => q === search.queue) ?? HOME_QUEUE[role];
+  const queue: Queue = QUEUES.find((q) => q === search.queue) ?? HOME_QUEUE[role] ?? "Pre-triage";
   const [text, setText] = useState("");
   const [hospital, setHospital] = useState("");
   const [area, setArea] = useState("");

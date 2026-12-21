@@ -4,9 +4,9 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { TourPanel } from "@/components/tour-panel";
 import { goToStep } from "@/content/walkthrough";
 import { store, useDemo } from "@/data/store";
-import { ROLES } from "@/domain/types";
 import { useOpenPath } from "@/hooks/use-open-path";
 import { errorMessage } from "@/lib/format";
+import { permissions, usePermissions } from "@/lib/permissions";
 
 const navigation = [
   { to: "/today", label: "Today" },
@@ -30,6 +30,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const openPath = useOpenPath();
   const demo = useDemo();
+  const settings = usePermissions();
   useEffect(() => setHydrated(true), []);
   useEffect(() => setMenuOpen(false), [pathname]);
   useEffect(() => {
@@ -61,6 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
   const reset = () => {
     setConfirmReset(false);
+    permissions.reset();
     store.reset();
     setTourError(null);
     setResetNote("Demo reset");
@@ -118,11 +120,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                     value={demo.role}
                     disabled={!demo.ready}
                     onChange={(event) => {
-                      const role = ROLES.find((r) => r === event.target.value);
-                      if (role) store.setRole(role);
+                      const role = settings.roles.find((r) => r.name === event.target.value);
+                      if (role) store.setRole(role.name);
                     }}
                   >
-                    {ROLES.map((role) => <option key={role} value={role}>{role}, {store.actor(role).name}</option>)}
+                    {settings.roles.map((role) => <option key={role.name} value={role.name}>{role.name}, {role.person}</option>)}
                   </select>
                 </div>
                 <button type="button" className="shell-quiet" disabled={!demo.ready} onClick={() => setConfirmReset(true)}>Reset demo</button>
@@ -138,7 +140,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <ConfirmDialog
         open={confirmReset}
         title="Reset the demo?"
-        body="This puts back the starting patients with fresh times and removes every change made during the demo."
+        body="This puts back the starting patients with fresh times and removes every change made during the demo, including changes to role settings."
         confirmLabel="Reset demo"
         onConfirm={reset}
         onCancel={() => setConfirmReset(false)}

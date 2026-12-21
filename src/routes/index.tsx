@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { TOUR } from "@/content/walkthrough";
 import { store, useDemo } from "@/data/store";
+import { permissions } from "@/lib/permissions";
 import { STATUS } from "@/domain/listChoices";
 import { useOpenPath } from "@/hooks/use-open-path";
 
@@ -31,6 +32,7 @@ function Page() {
   const open = state.referrals.filter((r) => r.status !== STATUS.closed).length;
   const closed = state.referrals.length - open;
   const start = () => {
+    permissions.reset();
     store.reset();
     store.setTour({ open: true, step: 0 });
     const first = TOUR[0];

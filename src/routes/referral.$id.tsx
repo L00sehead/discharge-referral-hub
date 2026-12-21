@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Skeleton } from "@/components/form-fields";
+import { FieldScope, Skeleton } from "@/components/form-fields";
 import { AskedFor, ClosedSummary, DecidedSoFar, PatientPanel, PreTriageSummary, ReferralSide } from "@/components/referral-details";
 import { AwaitingInfoForm, CloseForm, PreTriageForm, ProgressForm, TriageForm, type Done } from "@/components/referral-forms";
 import { store, useDemo } from "@/data/store";
 import type { Queue, Referral, Role } from "@/domain/types";
 import { isMine, queueOf } from "@/domain/workflow";
 import { useNow } from "@/hooks/use-now";
+import { QUEUE_SCREEN } from "@/lib/permission-fields";
 
 export const Route = createFileRoute("/referral/$id")({
   head: () => ({
@@ -62,7 +63,7 @@ function ReferralView({ r, role }: { r: Referral; role: Role }) {
   const closePanel = queue === "Discharge planning" && mine ? (
             <section className="panel section-panel" aria-labelledby="close-heading">
               <h2 id="close-heading">Close the referral</h2>
-              <CloseForm key={formKey} r={r} onDone={onDone} />
+              <FieldScope screen="close"><CloseForm key={formKey} r={r} onDone={onDone} /></FieldScope>
             </section>
           ) : null;
 
@@ -86,14 +87,14 @@ function ReferralView({ r, role }: { r: Referral; role: Role }) {
             {queue === "Triage" || queue === "Escalated" ? <PreTriageSummary r={r} /> : null}
             {queue !== null && !mine ? <p className="pick-first">Pick this up to work on it.</p> : null}
             {queue !== null && mine ? (
-              <div key={formKey}>
+              <FieldScope screen={QUEUE_SCREEN[queue]}><div key={formKey}>
                 {queue === "Pre-triage" ? <PreTriageForm r={r} onDone={onDone} /> : null}
                 {queue === "Awaiting information" ? <AwaitingInfoForm r={r} onDone={onDone} /> : null}
                 {queue === "Triage" || queue === "Escalated" ? <TriageForm r={r} onDone={onDone} escalated={queue === "Escalated"} /> : null}
                 {queue === "ASC sourcing" ? <ProgressForm r={r} onDone={onDone} variant="asc" /> : null}
                 {queue === "P2 sourcing" ? <ProgressForm r={r} onDone={onDone} variant="p2" /> : null}
                 {queue === "Discharge planning" ? <ProgressForm r={r} onDone={onDone} variant="planning" /> : null}
-              </div>
+              </div></FieldScope>
             ) : null}
           </section>
           {closeFirst ? null : closePanel}

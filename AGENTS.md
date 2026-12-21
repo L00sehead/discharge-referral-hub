@@ -37,3 +37,5 @@ use the editor.
 - src/domain, src/data and src/content are the user's tested files and are read-only; screens call their functions (rules through store.update) and never copy a rule into a component, so behaviour has one source.
 - Times shown come from useNow (src/hooks/use-now.ts) and src/lib/format.ts (UK format, 24-hour, local time), so every screen agrees.
 - Quick-win runs play through the shared player in src/components/run-player.tsx, and each run works out its result once when it starts and keeps it in state, so nothing is recalculated on a render or clock tick.
+- Role settings (roles, pick-up per queue, field access) live in src/lib/permissions.ts, which writes them into QUEUE_INFO and HOME_QUEUE so the supplied rules stay the only place a pick-up is decided; `Role` is a plain string so admins can add roles.
+- Form fields take their edit / read only / not visible state from the nearest FieldScope (src/components/form-fields.tsx), keyed by screen and label in src/lib/permission-fields.ts; a new form field needs an entry there.

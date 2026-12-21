@@ -1,6 +1,6 @@
 /** Types for the Care Transfer Hub demo. Dates are epoch milliseconds. */
 export const ROLES = ["Admin", "Care coordinator", "Band 6 practitioner", "ASC representative", "Shift lead", "ASC sourcing", "P2 sourcing"] as const;
-export type Role = (typeof ROLES)[number];
+export type Role = string;
 
 export const QUEUES = ["Pre-triage", "Awaiting information", "Triage", "Escalated", "ASC sourcing", "P2 sourcing", "Discharge planning"] as const;
 export type Queue = (typeof QUEUES)[number];

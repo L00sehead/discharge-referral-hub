@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { Actor, Referral, Role } from "@/domain/types";
 import { generateReferrals } from "./generate";
-import { STAFF } from "./people";
+import { personFor } from "@/lib/permissions";
 
 /** In-memory demo store. Nothing leaves the browser: only changes made during the demo are kept, in localStorage. */
 const KEY = "cth-demo-v1", FRESH_FOR = 12 * 60 * 60_000;
@@ -34,7 +34,7 @@ export const store = {
   getState: () => state,
   subscribe(listener: () => void) { const first = !state.ready; init(); listeners.add(listener); if (first && state.ready) queueMicrotask(() => listeners.forEach((l) => l())); return () => { listeners.delete(listener); }; },
   start: init,
-  actor: (role: Role = state.role): Actor => ({ name: STAFF[role][0], role }),
+  actor: (role: Role = state.role): Actor => ({ name: personFor(role), role }),
   setRole(role: Role) { set({ role }); },
   get: (id: number) => state.referrals.find((r) => r.id === id),
   /** Runs a rule from domain/workflow on one referral. Throws the rule's message if it isn't allowed. */

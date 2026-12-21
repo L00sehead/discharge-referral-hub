@@ -5,6 +5,7 @@ import { store } from "@/data/store";
 import type { Queue, Referral, Role } from "@/domain/types";
 import { QUEUE_INFO, canPickUp, formatNhs, isMine, overTwoHours, pickUp, putBack, queueOf, waitText } from "@/domain/workflow";
 import { errorMessage, formatDate, formatDateTime, formatDob } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 
 const list = (items: string[]) => items.join(", ");
 
@@ -23,6 +24,7 @@ export function PatientPanel({ r, role, now, onChange }: { r: Referral; role: Ro
   if (r.plannedDischarge !== null) items.push(["Planned discharge", formatDate(r.plannedDischarge)]);
   items.push(["Status", r.status]);
 
+  usePermissions(); // redraw when an admin changes who works a queue
   const mine = isMine(r, store.actor(role));
   const roles = queue ? QUEUE_INFO[queue].roles : [];
   const first = roles[0];

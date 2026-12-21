@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { CheckBox, InlineError, SelectField, Skeleton, TextAreaField, TextField } from "@/components/form-fields";
+import { CheckBox, FieldScope, InlineError, SelectField, Skeleton, TextAreaField, TextField } from "@/components/form-fields";
 import { store, useDemo } from "@/data/store";
 import { HOME_AREAS, HOSPITALS, WARDS } from "@/domain/listChoices";
 import { registerProblems, registerReferral, type NewReferralInput } from "@/domain/register";
@@ -84,6 +84,7 @@ function Page() {
       <h1>New referral</h1>
       <div className="new-layout">
         <form noValidate onSubmit={save} className="panel section-panel work-form">
+          <FieldScope screen="new">
           {problems.length > 0 ? (
             <div ref={summary} tabIndex={-1} role="alert" className="error-summary" aria-labelledby="problem-heading">
               <h2 id="problem-heading">There is a problem</h2>
@@ -115,6 +116,7 @@ function Page() {
           </div>
           <TextAreaField label="Comment" value={fields.comment} onChange={(comment) => patch({ comment })} />
           <div className="button-row"><button type="submit" className="btn btn-main">Save referral</button></div>
+          </FieldScope>
         </form>
         <aside className="panel section-panel" aria-labelledby="example-heading">
           <h2 id="example-heading">Try an example</h2>

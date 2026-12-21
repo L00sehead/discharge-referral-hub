@@ -1,10 +1,11 @@
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { TourPanel } from "@/components/tour-panel";
 import { goToStep } from "@/content/walkthrough";
 import { store, useDemo } from "@/data/store";
 import { ROLES } from "@/domain/types";
+import { useOpenPath } from "@/hooks/use-open-path";
 import { errorMessage } from "@/lib/format";
 
 const navigation = [
@@ -15,7 +16,6 @@ const navigation = [
   { to: "/insights", label: "Insights" },
   { to: "/approach", label: "The approach" },
 ] as const;
-const STATIC_PATHS = ["/", "/today", "/queues", "/new", "/lead", "/insights", "/approach"] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -26,7 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [tourError, setTourError] = useState<string | null>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const navigate = useNavigate();
+  const openPath = useOpenPath();
   const demo = useDemo();
   useEffect(() => setHydrated(true), []);
   useEffect(() => setMenuOpen(false), [pathname]);
@@ -45,13 +45,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [resetNote]);
 
-  const openPath = (path: string) => {
-    const toTop = () => window.scrollTo({ top: 0 });
-    const referral = /^\/referral\/(.+)$/.exec(path);
-    const known = STATIC_PATHS.find((p) => p === path);
-    if (referral?.[1]) void navigate({ to: "/referral/$id", params: { id: referral[1] } }).then(toTop);
-    else if (known) void navigate({ to: known }).then(toTop);
-  };
   /** Moves the walkthrough to a step and opens that step's page. */
   const goTo = (index: number) => {
     try {

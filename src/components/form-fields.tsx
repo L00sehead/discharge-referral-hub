@@ -18,12 +18,13 @@ export function Facts({ items }: { items: [string, ReactNode][] }) {
     </dl>
   );
 }
-export function TextField({ label, value, onChange, hint, type = "text" }: { label: string; value: string; onChange: (value: string) => void; hint?: string | undefined; type?: "text" | "date" | "search" }) {
+export function TextField({ label, value, onChange, hint, type = "text", suggestions }: { label: string; value: string; onChange: (value: string) => void; hint?: string | undefined; type?: "text" | "date" | "search" | "datetime-local"; suggestions?: readonly string[] | undefined }) {
   const id = useId();
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <input id={id} type={type} value={value} aria-describedby={hint ? `${id}-hint` : undefined} onChange={(event) => onChange(event.target.value)} />
+      <input id={id} type={type} value={value} list={suggestions ? `${id}-list` : undefined} aria-describedby={hint ? `${id}-hint` : undefined} onChange={(event) => onChange(event.target.value)} />
+      {suggestions ? <datalist id={`${id}-list`}>{suggestions.map((s) => <option key={s} value={s} />)}</datalist> : null}
       {hint ? <p id={`${id}-hint`} className="hint">{hint}</p> : null}
     </div>
   );

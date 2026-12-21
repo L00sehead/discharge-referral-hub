@@ -25,6 +25,17 @@ export function fromDateInput(value: string): number | null {
   if (!m) return null;
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
 }
+/** Value for a date-and-time input, in local time. */
+export function toDateTimeInput(ms: number): string {
+  const d = new Date(ms);
+  return `${toDateInput(ms)}T${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+/** Local time for a date-and-time input value, or null when it is blank. */
+export function fromDateTimeInput(value: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5])).getTime();
+}
 /** Keeps the original time of day when the date shown in the form wasn't changed. */
 export function dateFieldValue(value: string, original: number | null): number | null {
   if (original !== null && value === toDateInput(original)) return original;

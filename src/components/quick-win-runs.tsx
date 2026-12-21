@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { InlineError, SelectField } from "@/components/form-fields";
 import { IntakeResults } from "@/components/intake-results";
-import { RunControls, RunSteps, prefersReducedMotion, useRunPlayer } from "@/components/run-player";
+import { RunControls, RunSteps, prefersReducedMotion, showOutcome, useRunPlayer } from "@/components/run-player";
 import type { Demo } from "@/content/quickWins";
 import { BOARD, incomingReferrals } from "@/data/incoming";
 import { store, useDemo } from "@/data/store";
@@ -19,10 +19,15 @@ function useSamples(): Incoming[] {
   return useMemo(() => (ready ? incomingReferrals(store.getState().referrals, Date.now()) : []), [ready, seededAt]);
 }
 
-function Arrival({ sample }: { sample: Incoming }) {
+/** The file the Extramed watcher saves isn't an email, and it is only shown once it has been found. */
+const fromWatcher = (sample: Incoming) => sample.key === "extramed";
+
+/** What arrived. While `hidden`, it keeps its space so the page doesn't jump when it appears. */
+function Arrival({ sample, hidden = false }: { sample: Incoming; hidden?: boolean }) {
+  const kind = fromWatcher(sample) ? "file" : sample.file === "No attachment" || /pdf$/i.test(sample.file) ? "email" : "form";
   return (
-    <div className="arrival">
-      <p className="arrival-kind">Made-up {sample.file === "No attachment" || /pdf$/i.test(sample.file) ? "email" : "form"}</p>
+    <div className={hidden ? "arrival is-unstarted" : "arrival"} aria-hidden={hidden ? true : undefined}>
+      <p className="arrival-kind">Made-up {kind}</p>
       <dl>
         <div><dt>From</dt><dd>{sample.from}</dd></div>
         <div><dt>Subject</dt><dd>{sample.subject}</dd></div>
@@ -66,7 +71,7 @@ function IntakeRun({ mode }: { mode: "check" | "agent" | "routes" }) {
         </div>
       </fieldset>
       <div className="run-stage">
-        <Arrival sample={sample} />
+        <Arrival sample={sample} hidden={fromWatcher(sample) && player.run.phase === "idle"} />
         <RunControls run={player.run} startLabel={mode === "check" ? "Save the PDF and start the check" : "Start the run"} onStart={start} onSkip={player.skip} />
         <RunSteps run={player.run} outcome={made ? outcomeLine(made.result) : ""} />
       </div>
@@ -114,6 +119,8 @@ function ExtramedRun() {
   const reading = plan !== null && read < BOARD.length;
   const finished = plan !== null && !reading && (plan.fresh ? player.run.phase === "finished" : true);
   const skip = () => { if (reading && plan) { stop(); afterBoard(plan, true); } else player.skip(); };
+  // The robot has found the file once its own steps are done and the intake flow takes over.
+  const found = plan !== null && !reading && (player.run.phase === "finished" || (player.run.phase === "playing" && player.run.done >= plan.steps.length));
 
   return (
     <div className="run-layout is-board">
@@ -146,7 +153,7 @@ function ExtramedRun() {
         </div>
       </div>
       <div className="run-stage">
-        {plan?.fresh ? <Arrival sample={plan.fresh.sample} /> : null}
+        {plan?.fresh ? <Arrival sample={plan.fresh.sample} hidden={!found} /> : null}
         <RunSteps run={player.run} outcome={plan?.fresh ? outcomeLine(plan.fresh.result) : ""} />
         <p role="status" className="run-outcome">{plan && !reading && !plan.fresh ? "Nothing new on the board." : ""}</p>
       </div>
@@ -170,7 +177,7 @@ function SitrepRun() {
     try { await navigator.clipboard.writeText(report.text); setCopied("Copied"); } catch { setCopied("Copying isn't available in this browser."); }
   };
   const done = report !== null && player.run.phase === "finished";
-  useEffect(() => { if (done) heading.current?.focus(); }, [done]);
+  useEffect(() => { if (done) showOutcome(heading.current); }, [done]);
   return (
     <div className="run-layout is-single">
       <div className="run-stage">
@@ -207,7 +214,7 @@ function GpRun() {
   const [sentAt, setSentAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { if (sentAt !== null) heading.current?.focus(); }, [sentAt]);
+  useEffect(() => { if (sentAt !== null) showOutcome(heading.current); }, [sentAt]);
   const label = (r: Referral) => `${r.name}, ${r.hospital}, ${r.pathway ?? ""}`;
   const current = kept ?? candidates.find((r) => label(r) === chosen) ?? candidates[0];
   if (!ready) return null;

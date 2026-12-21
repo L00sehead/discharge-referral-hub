@@ -6,8 +6,8 @@ const M = (text: string): WinStep => ({ kind: "manual", text }), A = (text: stri
 export const QUICK_WINS_INTRO = {
   title: "Quick wins",
   lead: "Eight improvements that take typing, chasing and watching away from the team. They can start before the new app, and carry on working with it.",
-  simulated: "These runs are simulations. No mailbox, AI or hospital system is connected, and nothing is sent. Reading the document is stood in for by prepared answers. The checks that follow are real rules, running on made-up patients.",
-  times: "Times are the hub team's averages and estimates from the current state analysis. The time each improvement saves hasn't been measured yet.",
+  simulated: "These runs are simulations. No mailbox, AI or hospital system is connected, and nothing is sent. Prepared answers stand in for the AI reading each document. The checks after that are real rules, running on made-up patients.",
+  times: "Times are the hub team's averages and estimates from the current state analysis. The time each improvement saves hasn't been measured yet. Step letters match that analysis.",
   staff: "In every one of these, a person makes the decision. Nothing is accepted, declined or given a pathway automatically.",
 };
 export const QUICK_WINS: QuickWin[] = [

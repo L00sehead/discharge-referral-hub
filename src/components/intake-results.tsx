@@ -5,6 +5,7 @@ import { store } from "@/data/store";
 import { LOWEST_CONFIDENCE, NEEDS, ROUTES, acceptIntake, fileDuplicate, type Incoming, type IntakeResult } from "@/domain/automation";
 import type { Referral } from "@/domain/types";
 import { queueOf } from "@/domain/workflow";
+import { showOutcome } from "@/components/run-player";
 import { errorMessage } from "@/lib/format";
 
 const READ_BY_AI = ["R1", "R2", "R3"];
@@ -18,7 +19,7 @@ export function IntakeResults({ sample, result, onActed }: { sample: Incoming; r
   const [corrected, setCorrected] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState<Referral | null>(null);
-  useEffect(() => { heading.current?.focus(); }, []);
+  useEffect(() => { showOutcome(heading.current); }, []);
 
   const showConfidence = READ_BY_AI.includes(sample.route);
   const accept = (value?: string) => {
@@ -45,51 +46,10 @@ export function IntakeResults({ sample, result, onActed }: { sample: Incoming; r
       <p className="hint">Reference {result.reference}</p>
       {result.outcome === "Duplicate" && sample.key !== "duplicate" ? <p>You've already added this person, so the duplicate check catches it. Reset the demo to start again.</p> : null}
       <div className="results-grid">
-        <div className="panel section-panel">
-          <h4>What was read</h4>
-          <table className="plain-table">
-            <thead><tr><th scope="col">Field</th><th scope="col">Value</th>{showConfidence ? <th scope="col">Confidence</th> : null}</tr></thead>
-            <tbody>
-              {sample.fields.map((f) => (
-                <tr key={f.key}>
-                  <th scope="row">{f.label}</th>
-                  <td>{f.value.trim() || "Not found"}</td>
-                  {showConfidence ? <td>{Math.round(f.confidence * 100)}%{f.confidence < LOWEST_CONFIDENCE ? <strong className="alert-text"> Check this</strong> : null}</td> : null}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
         <div className="results-column">
-          <div className="panel section-panel">
-            <h4>Supporting documents</h4>
-            {sample.needs.length ? (
-              <table className="plain-table">
-                <thead><tr><th scope="col">Need</th><th scope="col">Document</th><th scope="col">In the referral</th></tr></thead>
-                <tbody>
-                  {sample.needs.map((n) => {
-                    const there = sample.attached.includes(n);
-                    return <tr key={n}><th scope="row">{NEEDS[n].need}</th><td>{NEEDS[n].document}</td><td>{there ? "Attached" : <strong className="alert-text">Missing</strong>}</td></tr>;
-                  })}
-                </tbody>
-              </table>
-            ) : <p>None needed for this referral.</p>}
-          </div>
-          {result.card ? (
-            <div className="panel section-panel">
-              <h4>Teams message, initials only</h4>
-              <p className="message-box">{result.card}</p>
-            </div>
-          ) : null}
-        </div>
-        <div className="results-column">
-          {result.letter !== null ? (
-            <div className="panel section-panel">
-              <TextAreaField label="Draft return letter" rows={12} value={letter} onChange={setLetter} />
-            </div>
-          ) : null}
           <div className="panel section-panel staff-action">
             <h4>Over to staff</h4>
+            {result.letter !== null ? <TextAreaField label="Draft return letter" rows={11} value={letter} onChange={setLetter} /> : null}
             {added ? (
               <div role="status" className="success-line">
                 <p><strong>{added.name} is now in {queue ?? "Closed"}.</strong></p>
@@ -123,6 +83,43 @@ export function IntakeResults({ sample, result, onActed }: { sample: Incoming; r
             )}
             <InlineError message={error} />
           </div>
+        </div>
+        <div className="results-column">
+          <div className="panel section-panel">
+            <h4>Supporting documents</h4>
+            {sample.needs.length ? (
+              <table className="plain-table">
+                <thead><tr><th scope="col">Need</th><th scope="col">Document</th><th scope="col">In the referral</th></tr></thead>
+                <tbody>
+                  {sample.needs.map((n) => {
+                    const there = sample.attached.includes(n);
+                    return <tr key={n}><th scope="row">{NEEDS[n].need}</th><td>{NEEDS[n].document}</td><td>{there ? "Attached" : <strong className="alert-text">Missing</strong>}</td></tr>;
+                  })}
+                </tbody>
+              </table>
+            ) : <p>None needed for this referral.</p>}
+          </div>
+          {result.card ? (
+            <div className="panel section-panel">
+              <h4>Teams message, initials only</h4>
+              <p className="message-box">{result.card}</p>
+            </div>
+          ) : null}
+        </div>
+        <div className="panel section-panel">
+          <h4>What was read</h4>
+          <table className="plain-table">
+            <thead><tr><th scope="col">Field</th><th scope="col">Value</th>{showConfidence ? <th scope="col">Confidence</th> : null}</tr></thead>
+            <tbody>
+              {sample.fields.map((f) => (
+                <tr key={f.key}>
+                  <th scope="row">{f.label}</th>
+                  <td>{f.value.trim() || "Not found"}</td>
+                  {showConfidence ? <td>{Math.round(f.confidence * 100)}%{f.confidence < LOWEST_CONFIDENCE ? <strong className="alert-text"> Check this</strong> : null}</td> : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </section>

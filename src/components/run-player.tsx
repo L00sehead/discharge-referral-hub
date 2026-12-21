@@ -56,25 +56,45 @@ function stateOf(run: RunState, index: number): { word: string; key: "waiting" |
   return { word: "Waiting", key: "waiting" };
 }
 
-/** The steps, each with the app it happens in and its state in words. `outcome` is announced when the run finishes. */
+/** Puts the outcome heading just under the amber bar and moves focus to it. */
+export function showOutcome(heading: HTMLElement | null) {
+  if (!heading) return;
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: "start" });
+}
+
+/** What a step says before it has finished: only the part before ": ", so the result isn't given away. */
+const beforeResult = (text: string) => { const at = text.indexOf(": "); return at === -1 ? text : text.slice(0, at); };
+
+/** The steps, shown one by one as they begin, each with the app it happens in and its state in words. Steps that haven't started keep their space but stay hidden. `outcome` is announced when the run finishes. */
 export function RunSteps({ run, outcome, label = "Steps" }: { run: RunState; outcome: string; label?: string }) {
+  const total = run.steps.length, playing = run.phase === "playing";
+  const started = playing ? Math.min(run.done + 1, total) : total;
   return (
     <div className="run-box">
-      {run.steps.length ? (
+      <div className={total ? "run-top has-steps" : "run-top"}>
+        {playing ? <p className="run-progress">Step {started} of {total}</p> : null}
+        <p role="status" className="run-outcome">{run.phase === "finished" ? outcome : ""}</p>
+      </div>
+      {total ? (
         <ol className="run-steps" aria-label={label}>
           {run.steps.map((step, i) => {
+            if (i >= started) return <li key={`${i}-${step.text}`} className="is-unstarted" aria-hidden="true"><span className="app-tag">{step.app}</span><span className="run-text">{step.text}</span><span className="run-state">Waiting</span></li>;
             const state = stateOf(run, i);
+            const text = state.key === "running" ? beforeResult(step.text) : step.text;
             return (
               <li key={`${i}-${step.text}`} data-state={state.key}>
                 <span className="app-tag">{step.app}</span>
-                <span className="run-text">{step.text}</span>
+                <span className="run-text">
+                  {text === step.text ? null : <span className="run-text-size" aria-hidden="true">{step.text}</span>}
+                  <span className="run-text-shown">{text}</span>
+                </span>
                 <span className="run-state">{state.word}</span>
               </li>
             );
           })}
         </ol>
       ) : null}
-      <p role="status" className="run-outcome">{run.phase === "finished" ? outcome : ""}</p>
     </div>
   );
 }

@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project architecture
+- Keep this demo front-end-only, with strict TypeScript and @/ imports for local modules; no data services, authentication, analytics or external calls.
+- Shared navigation and safety notice live in the root AppShell; each requested URL has its own TanStack route so direct links work.
+- Keep domain, data and content for the user's supplied source files; never fabricate business logic or patient records.
+- Theme tokens and locally installed Atkinson Hyperlegible live in src/styles.css; no dark mode or remote font requests.

@@ -10,33 +10,128 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApproachRouteImport } from './routes/approach'
+import { Route as InsightsRouteImport } from './routes/insights'
+import { Route as LeadRouteImport } from './routes/lead'
+import { Route as NewRouteImport } from './routes/new'
+import { Route as QueuesRouteImport } from './routes/queues'
+import { Route as TodayRouteImport } from './routes/today'
+import { Route as ReferralIdRouteImport } from './routes/referral.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApproachRoute = ApproachRouteImport.update({
+  id: '/approach',
+  path: '/approach',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InsightsRoute = InsightsRouteImport.update({
+  id: '/insights',
+  path: '/insights',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LeadRoute = LeadRouteImport.update({
+  id: '/lead',
+  path: '/lead',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewRoute = NewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QueuesRoute = QueuesRouteImport.update({
+  id: '/queues',
+  path: '/queues',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TodayRoute = TodayRouteImport.update({
+  id: '/today',
+  path: '/today',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReferralIdRoute = ReferralIdRouteImport.update({
+  id: '/referral/$id',
+  path: '/referral/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/approach': typeof ApproachRoute
+  '/insights': typeof InsightsRoute
+  '/lead': typeof LeadRoute
+  '/new': typeof NewRoute
+  '/queues': typeof QueuesRoute
+  '/today': typeof TodayRoute
+  '/referral/$id': typeof ReferralIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/approach': typeof ApproachRoute
+  '/insights': typeof InsightsRoute
+  '/lead': typeof LeadRoute
+  '/new': typeof NewRoute
+  '/queues': typeof QueuesRoute
+  '/today': typeof TodayRoute
+  '/referral/$id': typeof ReferralIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/approach': typeof ApproachRoute
+  '/insights': typeof InsightsRoute
+  '/lead': typeof LeadRoute
+  '/new': typeof NewRoute
+  '/queues': typeof QueuesRoute
+  '/today': typeof TodayRoute
+  '/referral/$id': typeof ReferralIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/approach'
+    | '/insights'
+    | '/lead'
+    | '/new'
+    | '/queues'
+    | '/today'
+    | '/referral/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/approach'
+    | '/insights'
+    | '/lead'
+    | '/new'
+    | '/queues'
+    | '/today'
+    | '/referral/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/approach'
+    | '/insights'
+    | '/lead'
+    | '/new'
+    | '/queues'
+    | '/today'
+    | '/referral/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApproachRoute: typeof ApproachRoute
+  InsightsRoute: typeof InsightsRoute
+  LeadRoute: typeof LeadRoute
+  NewRoute: typeof NewRoute
+  QueuesRoute: typeof QueuesRoute
+  TodayRoute: typeof TodayRoute
+  ReferralIdRoute: typeof ReferralIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +143,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/approach': {
+      id: '/approach'
+      path: '/approach'
+      fullPath: '/approach'
+      preLoaderRoute: typeof ApproachRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/insights': {
+      id: '/insights'
+      path: '/insights'
+      fullPath: '/insights'
+      preLoaderRoute: typeof InsightsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lead': {
+      id: '/lead'
+      path: '/lead'
+      fullPath: '/lead'
+      preLoaderRoute: typeof LeadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/new': {
+      id: '/new'
+      path: '/new'
+      fullPath: '/new'
+      preLoaderRoute: typeof NewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/queues': {
+      id: '/queues'
+      path: '/queues'
+      fullPath: '/queues'
+      preLoaderRoute: typeof QueuesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/today': {
+      id: '/today'
+      path: '/today'
+      fullPath: '/today'
+      preLoaderRoute: typeof TodayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/referral/$id': {
+      id: '/referral/$id'
+      path: '/referral/$id'
+      fullPath: '/referral/$id'
+      preLoaderRoute: typeof ReferralIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApproachRoute: ApproachRoute,
+  InsightsRoute: InsightsRoute,
+  LeadRoute: LeadRoute,
+  NewRoute: NewRoute,
+  QueuesRoute: QueuesRoute,
+  TodayRoute: TodayRoute,
+  ReferralIdRoute: ReferralIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

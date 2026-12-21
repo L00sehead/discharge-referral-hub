@@ -9,7 +9,7 @@ export const TODAY = {
     { letter: "E", name: "Close the referral", minutes: 14, detail: "Record the discharge, close the List row, update OPTICA and Extramed." },
   ],
   source: "Staff averages from three to four worksheets, week of 24 November 2026: a small sample, still to be tested by observation. The 75 minutes counts chasing only for the 29% of referrals that need it, and adds project estimates for recording outcomes (9 minutes) and sourcing care (12 minutes), which staff haven't checked yet.",
-  totals: [{ value: "283", label: "referrals a week" }, { value: "18,850", label: "hours of manual work a year" }, { value: "11.4", label: "full-time staff equivalent" }],
+  totals: [{ value: "283", label: "referrals a week" }],
   problems: ["Referrals arrive by form, Extramed, email and phone, and someone has to watch for each one.", "The List doesn't clearly show who is working on a referral right now.", "Chasing a ward often takes several calls or emails.", "The daily position is rebuilt by hand from several systems."],
 };
 export const APPROACH = {

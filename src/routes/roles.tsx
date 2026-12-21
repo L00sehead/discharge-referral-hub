@@ -6,7 +6,7 @@ import { store, useDemo } from "@/data/store";
 import { QUEUES, type Queue } from "@/domain/types";
 import { errorMessage } from "@/lib/format";
 import { FIELD_SCREENS, fieldKey } from "@/lib/permission-fields";
-import { ADMIN_ROLE, DEFAULTS, fieldAccess, permissions, usePermissions, withField, withHome, withNewRole, withoutRole, withPickUp, type FieldAccess, type Permissions } from "@/lib/permissions";
+import { ADMIN_ROLE, DEFAULTS, fieldAccess, permissions, usePermissions, withField, withHome, queueAccess, withNewRole, withoutRole, withQueueAccess, type FieldAccess, type Permissions, type QueueAccess } from "@/lib/permissions";
 
 export const Route = createFileRoute("/roles")({
   head: () => ({
@@ -25,6 +25,9 @@ export const Route = createFileRoute("/roles")({
 const ACCESS: [FieldAccess, string][] = [["edit", "Edit"], ["read", "Read only"], ["hidden", "Not visible"]];
 const accessName = (a: FieldAccess) => ACCESS.find(([key]) => key === a)?.[1] ?? "Edit";
 const isQueue = (value: string): value is Queue => QUEUES.some((q) => q === value);
+const QUEUE_ACCESS: [QueueAccess, string][] = [["pickup", "Can pick up"], ["view", "View only"], ["none", "Cannot view"]];
+const queueAccessName = (a: QueueAccess) => QUEUE_ACCESS.find(([key]) => key === a)?.[1] ?? "View only";
+const isQueueAccess = (value: string): value is QueueAccess => QUEUE_ACCESS.some(([key]) => key === value);
 const isAccess = (value: string): value is FieldAccess => ACCESS.some(([key]) => key === value);
 
 function Page() {
@@ -38,6 +41,8 @@ function Page() {
   const [restoring, setRestoring] = useState(false);
   const chosen = settings.roles.find((r) => r.name === (fieldRole ?? state.role)) ?? settings.roles[0];
   const save = (next: Permissions, message: string) => { permissions.set(next); setNote(message); };
+
+  const attempt = (make: () => Permissions, message: string) => { try { save(make(), message); } catch (e) { setNote(errorMessage(e)); } };
 
   const add = (event: FormEvent) => {
     event.preventDefault();
@@ -75,7 +80,7 @@ function Page() {
 
       <section aria-labelledby="pickup-heading" className="lead-section">
         <h2 id="pickup-heading">Roles and queues</h2>
-        <p className="queue-blurb">A referral has to be picked up before its form can be filled in. “View only” means the role can see the queue and open its referrals, but not pick them up.</p>
+        <p className="queue-blurb">A referral has to be picked up before its form can be filled in. “View only” means the role can see the queue and open its referrals, but not pick them up. “Cannot view” hides the queue and its referrals from the role. A role’s own queue can’t be hidden from it.</p>
         <div className="panel roles-scroll" tabIndex={0} role="region" aria-label="Roles and queues table">
           <table className="data-table roles-table">
             <thead>
@@ -97,21 +102,20 @@ function Page() {
                   </td>
                   <td data-label="Own queue">
                     {isAdmin ? (
-                      <select className="cell-select" aria-label={`${role.name}: own queue`} value={role.home} onChange={(e) => { if (isQueue(e.target.value)) save(withHome(settings, role.name, e.target.value), `${role.name}: own queue is now ${e.target.value}.`); }}>
-                        {QUEUES.map((q) => <option key={q} value={q}>{q}</option>)}
+                      <select className="cell-select" aria-label={`${role.name}: own queue`} value={role.home} onChange={(e) => { const home = e.target.value; if (isQueue(home)) attempt(() => withHome(settings, role.name, home), `${role.name}: own queue is now ${home}.`); }}>
+                        {QUEUES.map((q) => <option key={q} value={q} disabled={role.noView.includes(q)}>{q}</option>)}
                       </select>
                     ) : role.home}
                   </td>
                   {QUEUES.map((q) => {
-                    const can = role.pickUp.includes(q);
+                    const access = queueAccess(settings, role.name, q);
                     return (
                       <td key={q} data-label={q}>
                         {isAdmin ? (
-                          <select className={`cell-select${can ? " is-on" : ""}`} aria-label={`${role.name}: ${q}`} value={can ? "pickup" : "view"} onChange={(e) => save(withPickUp(settings, role.name, q, e.target.value === "pickup"), `${role.name}: ${q} is now ${e.target.value === "pickup" ? "can pick up" : "view only"}.`)}>
-                            <option value="pickup">Can pick up</option>
-                            <option value="view">View only</option>
+                          <select className={`cell-select${access === "pickup" ? " is-on" : ""}`} aria-label={`${role.name}: ${q}`} value={access} onChange={(e) => { const next = e.target.value; if (isQueueAccess(next)) attempt(() => withQueueAccess(settings, role.name, q, next), `${role.name}: ${q} is now ${queueAccessName(next).toLowerCase()}.`); }}>
+                            {QUEUE_ACCESS.map(([value, name]) => <option key={value} value={value} disabled={value === "none" && role.home === q}>{name}</option>)}
                           </select>
-                        ) : <span className={can ? "can-yes" : "can-no"}>{can ? "Can pick up" : "View only"}</span>}
+                        ) : <span className={access === "pickup" ? "can-yes" : "can-no"}>{queueAccessName(access)}</span>}
                       </td>
                     );
                   })}
@@ -177,7 +181,7 @@ function Page() {
       <section aria-labelledby="other-heading" className="lead-section">
         <h2 id="other-heading">What can’t be changed here</h2>
         <ul className="plain-list other-list">
-          <li>Every role can open every screen. <Link to="/today">Today</Link>, <Link to="/insights">Insights</Link>, <Link to="/quick-wins">Quick wins</Link> and <Link to="/approach">The approach</Link> have nothing to edit.</li>
+          <li>Apart from queues set to “Cannot view”, every role can open every screen. <Link to="/today">Today</Link>, <Link to="/insights">Insights</Link>, <Link to="/quick-wins">Quick wins</Link> and <Link to="/approach">The approach</Link> have nothing to edit.</li>
           <li>Only the person holding a referral can save its form. The person holding it, or the shift lead, can put it back in the queue.</li>
           <li>The roles the demo starts with can’t be removed, and only the Admin role can change these settings.</li>
         </ul>

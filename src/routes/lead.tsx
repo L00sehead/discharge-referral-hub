@@ -5,6 +5,7 @@ import { store, useDemo } from "@/data/store";
 import { attentionList, queueSummaries } from "@/domain/insights";
 import type { Referral } from "@/domain/types";
 import { needsAttention, overTwoHours, putBack, queueOf, waitText } from "@/domain/workflow";
+import { canView, usePermissions } from "@/lib/permissions";
 import { useNow } from "@/hooks/use-now";
 import { errorMessage } from "@/lib/format";
 
@@ -31,8 +32,10 @@ function Page() {
   const now = useNow();
   const [shown, setShown] = useState(PAGE);
   const [failed, setFailed] = useState<{ id: number; message: string } | null>(null);
-  const summaries = useMemo(() => queueSummaries(state.referrals, now), [state.referrals, now]);
-  const attention = useMemo(() => attentionList(state.referrals, now), [state.referrals, now]);
+  const settings = usePermissions();
+  // Queues hidden from this role, and the referrals in them, are left out.
+  const summaries = useMemo(() => queueSummaries(state.referrals, now).filter((s) => canView(settings, state.role, s.queue)), [state.referrals, now, settings, state.role]);
+  const attention = useMemo(() => attentionList(state.referrals, now).filter((r) => { const q = queueOf(r); return q === null || canView(settings, state.role, q); }), [state.referrals, now, settings, state.role]);
   if (!state.ready) return (<><h1>Shift lead</h1><Skeleton /></>);
   const isLead = state.role === "Shift lead";
   const back = (r: Referral) => {

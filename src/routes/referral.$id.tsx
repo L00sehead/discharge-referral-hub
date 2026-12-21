@@ -6,6 +6,7 @@ import { AwaitingInfoForm, CloseForm, PreTriageForm, ProgressForm, TriageForm, t
 import { store, useDemo } from "@/data/store";
 import type { Queue, Referral, Role } from "@/domain/types";
 import { isMine, queueOf } from "@/domain/workflow";
+import { canView, usePermissions } from "@/lib/permissions";
 import { useNow } from "@/hooks/use-now";
 import { QUEUE_SCREEN } from "@/lib/permission-fields";
 
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/referral/$id")({
 function Page() {
   const { id } = Route.useParams();
   const state = useDemo();
+  const settings = usePermissions();
   if (!state.ready) return <><h1>Referral</h1><Skeleton lines={8} /></>;
   const referral = /^\d+$/.test(id) ? state.referrals.find((r) => r.id === Number(id)) : undefined;
   if (!referral) {
@@ -33,6 +35,16 @@ function Page() {
       <>
         <h1>Referral not found</h1>
         <p className="not-found-text">There is no referral with that number in this demo.</p>
+        <p><Link to="/queues">Back to the queues</Link></p>
+      </>
+    );
+  }
+  const queue = queueOf(referral);
+  if (queue && !canView(settings, state.role, queue)) {
+    return (
+      <>
+        <h1>Referral not available</h1>
+        <p className="not-found-text">This referral is in {queue}, which the {state.role} role can’t view.</p>
         <p><Link to="/queues">Back to the queues</Link></p>
       </>
     );

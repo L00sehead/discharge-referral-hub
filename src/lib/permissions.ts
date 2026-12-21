@@ -9,14 +9,16 @@ import { HOME_QUEUE, QUEUE_INFO } from "@/domain/workflow";
  * rather than copied into a second rule. The starting values are whatever those files hold when the page loads.
  */
 export type FieldAccess = "edit" | "read" | "hidden";
-export interface RoleSetting { name: string; person: string; home: Queue; pickUp: Queue[]; fields: Record<string, FieldAccess>; builtIn: boolean }
+/** What a role can do with one queue: pick up from it, only look at it, or not see it at all. */
+export type QueueAccess = "pickup" | "view" | "none";
+export interface RoleSetting { name: string; person: string; home: Queue; pickUp: Queue[]; noView: Queue[]; fields: Record<string, FieldAccess>; builtIn: boolean }
 export interface Permissions { roles: RoleSetting[] }
 export const ADMIN_ROLE = "Admin";
 
 const KEY = "cth-permissions-v1";
 const START_ORDER = Object.fromEntries(QUEUES.map((q) => [q, [...QUEUE_INFO[q].roles]])) as Record<Queue, string[]>;
 export const DEFAULTS: Permissions = {
-  roles: ROLES.map((name) => ({ name, person: STAFF[name][0], home: HOME_QUEUE[name] ?? QUEUES[0], pickUp: QUEUES.filter((q) => QUEUE_INFO[q].roles.includes(name)), fields: {}, builtIn: true })),
+  roles: ROLES.map((name) => ({ name, person: STAFF[name][0], home: HOME_QUEUE[name] ?? QUEUES[0], pickUp: QUEUES.filter((q) => QUEUE_INFO[q].roles.includes(name)), noView: [], fields: {}, builtIn: true })),
 };
 
 let current = DEFAULTS;
@@ -44,7 +46,8 @@ function sanitize(raw: unknown): Permissions | null {
     if (typeof r.name !== "string" || !r.name.trim() || typeof r.person !== "string" || roles.some((x) => x.name === r.name)) continue;
     const fields: Record<string, FieldAccess> = {};
     for (const [k, v] of Object.entries(r.fields ?? {})) if (isAccess(v) && v !== "edit") fields[k] = v;
-    roles.push({ name: r.name, person: r.person, home: isQueue(r.home) ? r.home : QUEUES[0], pickUp: Array.isArray(r.pickUp) ? QUEUES.filter((q) => r.pickUp?.includes(q)) : [], fields, builtIn: ROLES.some((x) => x === r.name) });
+    const home = isQueue(r.home) ? r.home : QUEUES[0], noView = Array.isArray(r.noView) ? QUEUES.filter((q) => q !== home && r.noView?.includes(q)) : [];
+    roles.push({ name: r.name, person: r.person, home, pickUp: Array.isArray(r.pickUp) ? QUEUES.filter((q) => !noView.includes(q) && r.pickUp?.includes(q)) : [], noView, fields, builtIn: ROLES.some((x) => x === r.name) });
   }
   for (const d of DEFAULTS.roles) if (!roles.some((r) => r.name === d.name)) roles.push(d);
   return { roles };
@@ -74,8 +77,21 @@ export const personFor = (role: string) => current.roles.find((r) => r.name === 
 export const fieldAccess = (p: Permissions, role: string, key: string): FieldAccess => p.roles.find((r) => r.name === role)?.fields[key] ?? "edit";
 
 const change = (p: Permissions, role: string, edit: (r: RoleSetting) => RoleSetting): Permissions => ({ roles: p.roles.map((r) => (r.name === role ? edit(r) : r)) });
-export const withPickUp = (p: Permissions, role: string, queue: Queue, can: boolean) => change(p, role, (r) => ({ ...r, pickUp: QUEUES.filter((q) => (q === queue ? can : r.pickUp.includes(q))) }));
-export const withHome = (p: Permissions, role: string, home: Queue) => change(p, role, (r) => ({ ...r, home }));
+export const queueAccess = (p: Permissions, role: string, queue: Queue): QueueAccess => {
+  const r = p.roles.find((x) => x.name === role);
+  return r?.noView.includes(queue) ? "none" : r?.pickUp.includes(queue) ? "pickup" : "view";
+};
+/** Whether a role may see a queue and open the referrals in it. A role that isn't in the settings can view everything. */
+export const canView = (p: Permissions, role: string, queue: Queue) => queueAccess(p, role, queue) !== "none";
+export const withQueueAccess = (p: Permissions, role: string, queue: Queue, access: QueueAccess) => change(p, role, (r) => {
+  if (access === "none" && r.home === queue) throw new Error(`${queue} is this role's own queue. Change its own queue first.`);
+  return { ...r, pickUp: QUEUES.filter((q) => (q === queue ? access === "pickup" : r.pickUp.includes(q))), noView: QUEUES.filter((q) => (q === queue ? access === "none" : r.noView.includes(q))) };
+});
+export const withPickUp = (p: Permissions, role: string, queue: Queue, can: boolean) => withQueueAccess(p, role, queue, can ? "pickup" : "view");
+export const withHome = (p: Permissions, role: string, home: Queue) => change(p, role, (r) => {
+  if (r.noView.includes(home)) throw new Error(`This role can't view ${home}, so it can't be its own queue.`);
+  return { ...r, home };
+});
 export const withField = (p: Permissions, role: string, key: string, access: FieldAccess) => change(p, role, (r) => {
   const fields = { ...r.fields };
   if (access === "edit") delete fields[key]; else fields[key] = access;
@@ -88,7 +104,7 @@ export function withNewRole(p: Permissions, input: { name: string; person: strin
   if (p.roles.some((r) => same(r.name, name))) throw new Error("There is already a role with that name.");
   if (!person) throw new Error("Give the name of the made-up person for this role.");
   if (p.roles.some((r) => same(r.person, person))) throw new Error("That person is already used for another role.");
-  return { roles: [...p.roles, { name, person, home: input.home, pickUp: [], fields: {}, builtIn: false }] };
+  return { roles: [...p.roles, { name, person, home: input.home, pickUp: [], noView: [], fields: {}, builtIn: false }] };
 }
 export function withoutRole(p: Permissions, role: string): Permissions {
   if (p.roles.find((r) => r.name === role)?.builtIn !== false) throw new Error("The roles the demo starts with can't be removed.");

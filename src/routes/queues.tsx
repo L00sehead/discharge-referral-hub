@@ -8,7 +8,7 @@ import { QUEUES, type Queue, type Referral } from "@/domain/types";
 import { HOME_QUEUE, QUEUE_INFO, formatNhs, nextToPickUp, overTwoHours, pickUp, queueList, waitText } from "@/domain/workflow";
 import { useNow } from "@/hooks/use-now";
 import { errorMessage, formatDateTime } from "@/lib/format";
-import { usePermissions } from "@/lib/permissions";
+import { canView, usePermissions } from "@/lib/permissions";
 import { matchesSearch, openRows } from "@/lib/queue-search";
 
 export const Route = createFileRoute("/queues")({
@@ -34,13 +34,25 @@ const PATHWAY_QUEUES: Queue[] = ["ASC sourcing", "P2 sourcing", "Discharge plann
 
 function Page() {
   const state = useDemo();
+  const settings = usePermissions();
+  const search = Route.useSearch();
   if (!state.ready) return <><h1>Queues</h1><Skeleton lines={8} /></>;
+  const asked = QUEUES.find((q) => q === search.queue);
+  if (asked && !canView(settings, state.role, asked)) {
+    return (
+      <>
+        <h1>{asked}</h1>
+        <p className="not-found-text">The {state.role} role can’t view this queue.</p>
+        <p><Link to="/queues" search={{}}>Go to your own queue</Link></p>
+      </>
+    );
+  }
   return <QueuesView state={state} />;
 }
 
 function QueuesView({ state }: { state: DemoState }) {
   const { role, referrals } = state;
-  usePermissions(); // redraw when an admin changes who works a queue
+  const settings = usePermissions(); // redraw when an admin changes who works a queue
   const now = useNow();
   const search = Route.useSearch();
   const navigate = useNavigate();
@@ -59,8 +71,9 @@ function QueuesView({ state }: { state: DemoState }) {
     void navigate({ to: "/queues", search: {}, replace: true });
   }, [role, navigate]);
 
-  const summaries = useMemo(() => queueSummaries(referrals, now), [referrals, now]);
-  const allOpen = useMemo(() => openRows(referrals), [referrals]);
+  // Queues an admin has hidden from this role are left out of the list and out of the search.
+  const summaries = useMemo(() => queueSummaries(referrals, now).filter((s) => canView(settings, role, s.queue)), [referrals, now, settings, role]);
+  const allOpen = useMemo(() => openRows(referrals).filter((row) => canView(settings, role, row.queue)), [referrals, settings, role]);
   const inQueue = useMemo(() => queueList(referrals, queue).map((r) => ({ r, queue })), [referrals, queue]);
   const searching = text.trim() !== "";
   const scope = useMemo(() => (searching ? allOpen.filter((row) => matchesSearch(row, text)).map(({ r, queue: q }) => ({ r, queue: q })) : inQueue), [searching, allOpen, inQueue, text]);

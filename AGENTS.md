@@ -34,3 +34,5 @@ use the editor.
 - Shared navigation and safety notice live in the root AppShell; each requested URL has its own TanStack route so direct links work.
 - Keep domain, data and content for the user's supplied source files; never fabricate business logic or patient records.
 - Theme tokens and locally installed Atkinson Hyperlegible live in src/styles.css; no dark mode or remote font requests.
+- src/domain, src/data and src/content are the user's tested files and are read-only; screens call their functions (rules through store.update) and never copy a rule into a component, so behaviour has one source.
+- Times shown come from useNow (src/hooks/use-now.ts) and src/lib/format.ts (UK format, 24-hour, local time), so every screen agrees.

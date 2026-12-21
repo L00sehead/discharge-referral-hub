@@ -318,6 +318,12 @@ div.context-block .facts > div:first-child { grid-column: 1 / -1; }
 .wins-page { gap: 12px; }
 .wins-table .cell-note { font-size: 14px; line-height: 1.35; }
 .wins-table td { vertical-align: middle; }
+.roles-table th { white-space: normal; vertical-align: bottom; }
+.roles-table td { vertical-align: middle; padding-block: 6px; }
+.can-yes { font-weight: 600; color: var(--success); }
+.can-no { color: var(--secondary-text); }
+.roles-screens td:first-child { width: 22%; }
+.roles-screens td { padding-block: 8px; }
 .wins-table td:nth-child(1) { width: 52%; }
 .wins-table td:nth-child(2) { white-space: nowrap; }
 .wins-table .btn { white-space: nowrap; text-decoration: none; }

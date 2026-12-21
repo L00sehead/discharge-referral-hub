@@ -15,6 +15,7 @@ const navigation = [
   { to: "/lead", label: "Shift lead" },
   { to: "/insights", label: "Insights" },
   { to: "/quick-wins", label: "Quick wins" },
+  { to: "/roles", label: "Roles" },
   { to: "/approach", label: "The approach" },
 ] as const;
 

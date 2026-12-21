@@ -15,6 +15,7 @@ import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as LeadRouteImport } from './routes/lead'
 import { Route as NewRouteImport } from './routes/new'
 import { Route as QueuesRouteImport } from './routes/queues'
+import { Route as RolesRouteImport } from './routes/roles'
 import { Route as TodayRouteImport } from './routes/today'
 import { Route as QuickWinsIndexRouteImport } from './routes/quick-wins.index'
 import { Route as QuickWinsIdRouteImport } from './routes/quick-wins.$id'
@@ -50,6 +51,11 @@ const QueuesRoute = QueuesRouteImport.update({
   path: '/queues',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RolesRoute = RolesRouteImport.update({
+  id: '/roles',
+  path: '/roles',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TodayRoute = TodayRouteImport.update({
   id: '/today',
   path: '/today',
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/lead': typeof LeadRoute
   '/new': typeof NewRoute
   '/queues': typeof QueuesRoute
+  '/roles': typeof RolesRoute
   '/today': typeof TodayRoute
   '/quick-wins/$id': typeof QuickWinsIdRoute
   '/referral/$id': typeof ReferralIdRoute
@@ -90,6 +97,7 @@ export interface FileRoutesByTo {
   '/lead': typeof LeadRoute
   '/new': typeof NewRoute
   '/queues': typeof QueuesRoute
+  '/roles': typeof RolesRoute
   '/today': typeof TodayRoute
   '/quick-wins/$id': typeof QuickWinsIdRoute
   '/referral/$id': typeof ReferralIdRoute
@@ -103,6 +111,7 @@ export interface FileRoutesById {
   '/lead': typeof LeadRoute
   '/new': typeof NewRoute
   '/queues': typeof QueuesRoute
+  '/roles': typeof RolesRoute
   '/today': typeof TodayRoute
   '/quick-wins/$id': typeof QuickWinsIdRoute
   '/referral/$id': typeof ReferralIdRoute
@@ -117,6 +126,7 @@ export interface FileRouteTypes {
     | '/lead'
     | '/new'
     | '/queues'
+    | '/roles'
     | '/today'
     | '/quick-wins/$id'
     | '/referral/$id'
@@ -129,6 +139,7 @@ export interface FileRouteTypes {
     | '/lead'
     | '/new'
     | '/queues'
+    | '/roles'
     | '/today'
     | '/quick-wins/$id'
     | '/referral/$id'
@@ -141,6 +152,7 @@ export interface FileRouteTypes {
     | '/lead'
     | '/new'
     | '/queues'
+    | '/roles'
     | '/today'
     | '/quick-wins/$id'
     | '/referral/$id'
@@ -154,6 +166,7 @@ export interface RootRouteChildren {
   LeadRoute: typeof LeadRoute
   NewRoute: typeof NewRoute
   QueuesRoute: typeof QueuesRoute
+  RolesRoute: typeof RolesRoute
   TodayRoute: typeof TodayRoute
   QuickWinsIdRoute: typeof QuickWinsIdRoute
   ReferralIdRoute: typeof ReferralIdRoute
@@ -204,6 +217,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QueuesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/roles': {
+      id: '/roles'
+      path: '/roles'
+      fullPath: '/roles'
+      preLoaderRoute: typeof RolesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/today': {
       id: '/today'
       path: '/today'
@@ -242,6 +262,7 @@ const rootRouteChildren: RootRouteChildren = {
   LeadRoute: LeadRoute,
   NewRoute: NewRoute,
   QueuesRoute: QueuesRoute,
+  RolesRoute: RolesRoute,
   TodayRoute: TodayRoute,
   QuickWinsIdRoute: QuickWinsIdRoute,
   ReferralIdRoute: ReferralIdRoute,

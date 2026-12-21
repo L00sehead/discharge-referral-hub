@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Skeleton } from "@/components/form-fields";
-import { AskedFor, ClosedSummary, DecidedSoFar, PickUpStrip, PreTriageSummary, ReferralDocumentPanel, SummaryHeader, TimelinePanel } from "@/components/referral-details";
+import { AskedFor, ClosedSummary, DecidedSoFar, PatientPanel, PreTriageSummary, ReferralSide } from "@/components/referral-details";
 import { AwaitingInfoForm, CloseForm, PreTriageForm, ProgressForm, TriageForm, type Done } from "@/components/referral-forms";
 import { store, useDemo } from "@/data/store";
 import type { Queue, Referral, Role } from "@/domain/types";
@@ -45,23 +45,11 @@ function ReferralView({ r, role }: { r: Referral; role: Role }) {
   const now = useNow();
   const [notice, setNotice] = useState<Notice | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
-  const pageRef = useRef<HTMLDivElement>(null);
-  const summaryRef = useRef<HTMLDivElement>(null);
   const queue = queueOf(r);
   const mine = isMine(r, store.actor(role));
   // The message belongs to the save that produced it, so it goes once the referral changes again.
   const shown = notice && notice.stamp === r.timeline.length ? notice : null;
   useEffect(() => { if (notice) noticeRef.current?.focus(); }, [notice]);
-  // Tells the layout how tall the summary is, so the document and timeline can share what is left of the screen.
-  useEffect(() => {
-    const page = pageRef.current, summary = summaryRef.current;
-    if (!page || !summary) return;
-    const set = () => page.style.setProperty("--summary-h", `${summary.offsetHeight}px`);
-    set();
-    const observer = new ResizeObserver(set);
-    observer.observe(summary);
-    return () => observer.disconnect();
-  }, []);
 
   const onDone: Done = (next, lead) => {
     const after = queueOf(next);
@@ -71,11 +59,10 @@ function ReferralView({ r, role }: { r: Referral; role: Role }) {
   const formKey = `${queue ?? "closed"}:${r.timeline.length}`;
 
   return (
-    <div className="referral-page" ref={pageRef}>
-      <div ref={summaryRef}><SummaryHeader r={r} now={now} /></div>
+    <div className="referral-page">
       <div className="referral-grid">
         <div className="referral-main">
-          <PickUpStrip r={r} role={role} now={now} onChange={() => setNotice(null)} />
+          <PatientPanel r={r} role={role} now={now} onChange={() => setNotice(null)} />
           {shown ? (
             <div ref={noticeRef} role="status" tabIndex={-1} className="panel success-notice">
               <p><strong>{shown.text}</strong></p>
@@ -109,8 +96,7 @@ function ReferralView({ r, role }: { r: Referral; role: Role }) {
           <DecidedSoFar r={r} />
         </div>
         <div className="referral-side">
-          <ReferralDocumentPanel r={r} />
-          <TimelinePanel r={r} />
+          <ReferralSide r={r} />
         </div>
       </div>
     </div>

@@ -2,7 +2,7 @@ import { HERO_ID } from "@/data/generate";
 import { store, type DemoState } from "@/data/store";
 import { OUTCOME, STATUS } from "@/domain/listChoices";
 import type { PreTriageAid, Referral, Role } from "@/domain/types";
-import { agreePathway, closeReferral, completePreTriage, informationReceived, pickUp, queueOf, saveProgress } from "@/domain/workflow";
+import { agreePathway, canPickUp, closeReferral, completePreTriage, informationReceived, pickUp, queueOf, saveProgress } from "@/domain/workflow";
 
 /** The guided walkthrough. `run` does the step for the presenter, so the story never gets stuck. */
 export interface TourStep { title: string; path: string; role?: Role; say: string[]; action?: { label: string; done: (s: DemoState) => boolean; run: () => void } }
@@ -33,11 +33,12 @@ export const TOUR: TourStep[] = [
   { title: "What the data can tell us", path: "/insights", role: "Shift lead", say: ["The List already has columns for why a referral was sent back. Making them required means we can show a hospital exactly what's missing.", "These figures are made up. They show what the report would look like."] },
   { title: "How we'd get there", path: "/approach", say: ["Start small, on the List the team already uses, then remove the typing one route at a time."] },
 ];
-/** Goes to a step, first completing any earlier step that was skipped, so the patient is always in the right place. */
+/** Goes to a step, first completing any earlier step that was skipped, so the patient is always in the right place. On the patient's own page it also picks the referral up, so the audience can see the form. */
 export function goToStep(index: number): TourStep | undefined {
   const step = TOUR[Math.max(0, Math.min(index, TOUR.length - 1))];
   for (const earlier of TOUR.slice(0, TOUR.indexOf(step as TourStep))) if (earlier.action && !earlier.action.done(store.getState())) earlier.action.run();
   if (step?.role) store.setRole(step.role);
+  if (step?.role && step.path === HERO_PATH && step.action && !step.action.done(store.getState())) { const h = store.get(HERO_ID); if (h && canPickUp(h, step.role)) store.update(HERO_ID, pickUp, step.role); }
   store.setTour({ open: true, step: TOUR.indexOf(step as TourStep) });
   return step;
 }

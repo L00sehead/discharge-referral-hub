@@ -18,17 +18,8 @@ export function TourPanel({ state, collapsed, onCollapse, onGo, error, onError }
     return () => { observer.disconnect(); root.style.removeProperty("--tour-h"); };
   }, []);
 
-  /** After an action: back to the top, then down just far enough to show the newest timeline entry without hiding the patient's name. */
-  const showResult = () => {
-    window.scrollTo({ top: 0 });
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      const entry = document.querySelector(".timeline li"), title = document.querySelector(".summary-title"), shell = document.querySelector(".shell-header"), panel = ref.current;
-      if (!entry || !title || !shell || !panel) return;
-      const hidden = entry.getBoundingClientRect().bottom - panel.getBoundingClientRect().top + 8;
-      const room = title.getBoundingClientRect().top - shell.getBoundingClientRect().bottom - 8;
-      if (hidden > 0 && room > 0) window.scrollBy({ top: Math.min(hidden, room) });
-    }));
-  };
+  /** After an action: back to the top. The timeline stays in view beside the form, so nothing else is needed. */
+  const showResult = () => window.scrollTo({ top: 0 });
 
   const index = Math.max(0, Math.min(state.tour.step, TOUR.length - 1));
   const step = TOUR[index];
@@ -53,7 +44,7 @@ export function TourPanel({ state, collapsed, onCollapse, onGo, error, onError }
         <div className="tour-controls">
           {!collapsed && action ? (
             <button type="button" className="btn btn-main" disabled={done} onClick={runAction}>
-              {done ? <><span aria-hidden="true">✓ </span>Done</> : action.label}
+              {done ? <><span aria-hidden="true">✓</span>Done</> : action.label}
             </button>
           ) : null}
           <div className="button-row">

@@ -120,7 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       if (role) store.setRole(role);
                     }}
                   >
-                    {ROLES.map((role) => <option key={role} value={role}>{store.actor(role).name} ({role})</option>)}
+                    {ROLES.map((role) => <option key={role} value={role}>{role}, {store.actor(role).name}</option>)}
                   </select>
                 </div>
                 <button type="button" className="shell-quiet" disabled={!demo.ready} onClick={() => setConfirmReset(true)}>Reset demo</button>

@@ -14,6 +14,7 @@ const navigation = [
   { to: "/new", label: "New referral" },
   { to: "/lead", label: "Shift lead" },
   { to: "/insights", label: "Insights" },
+  { to: "/quick-wins", label: "Quick wins" },
   { to: "/approach", label: "The approach" },
 ] as const;
 
@@ -100,7 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <nav id="primary-navigation" aria-label="Main navigation" className="primary-navigation">
                 {navigation.map(({ to, label }) => (
-                  <Link key={to} to={to} className="nav-link" aria-current={pathname === to ? "page" : undefined}>
+                  <Link key={to} to={to} className="nav-link" aria-current={pathname === to || pathname.startsWith(`${to}/`) ? "page" : undefined}>
                     {label}
                   </Link>
                 ))}

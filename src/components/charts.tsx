@@ -30,7 +30,7 @@ export function BarList({ items }: { items: { name: string; count: number }[] })
       {items.map((item) => (
         <li key={item.name}>
           <span className="bar-label">{item.name}</span>
-          <span className="bar-track"><span className="bar" style={size("--v", item.count / max)} aria-hidden="true" /><span className="bar-value">{item.count}</span></span>
+          <span className="bar-track"><span className="bar" style={size("--v", item.count / max)} aria-hidden="true" /><span className="bar-value">{item.count.toLocaleString("en-GB")}</span></span>
         </li>
       ))}
     </ul>

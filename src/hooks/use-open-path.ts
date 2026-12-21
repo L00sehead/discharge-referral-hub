@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 
-const STATIC_PATHS = ["/", "/today", "/queues", "/new", "/lead", "/insights", "/approach"] as const;
+const STATIC_PATHS = ["/", "/today", "/queues", "/new", "/lead", "/insights", "/quick-wins", "/approach"] as const;
 
 /** Opens a page from a plain path, such as a walkthrough step's path, and scrolls to the top. */
 export function useOpenPath(): (path: string) => void {

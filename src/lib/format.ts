@@ -25,6 +25,11 @@ export function fromDateInput(value: string): number | null {
   if (!m) return null;
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
 }
+/** 24-hour time, e.g. "14:05". */
+export function formatTime(ms: number): string {
+  const d = new Date(ms);
+  return `${two(d.getHours())}:${two(d.getMinutes())}`;
+}
 /** Value for a date-and-time input, in local time. */
 export function toDateTimeInput(ms: number): string {
   const d = new Date(ms);

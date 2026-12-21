@@ -36,3 +36,4 @@ use the editor.
 - Theme tokens and locally installed Atkinson Hyperlegible live in src/styles.css; no dark mode or remote font requests.
 - src/domain, src/data and src/content are the user's tested files and are read-only; screens call their functions (rules through store.update) and never copy a rule into a component, so behaviour has one source.
 - Times shown come from useNow (src/hooks/use-now.ts) and src/lib/format.ts (UK format, 24-hour, local time), so every screen agrees.
+- Quick-win runs play through the shared player in src/components/run-player.tsx, and each run works out its result once when it starts and keeps it in state, so nothing is recalculated on a render or clock tick.

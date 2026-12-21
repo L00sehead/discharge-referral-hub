@@ -16,6 +16,8 @@ import { Route as LeadRouteImport } from './routes/lead'
 import { Route as NewRouteImport } from './routes/new'
 import { Route as QueuesRouteImport } from './routes/queues'
 import { Route as TodayRouteImport } from './routes/today'
+import { Route as QuickWinsIndexRouteImport } from './routes/quick-wins.index'
+import { Route as QuickWinsIdRouteImport } from './routes/quick-wins.$id'
 import { Route as ReferralIdRouteImport } from './routes/referral.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +55,16 @@ const TodayRoute = TodayRouteImport.update({
   path: '/today',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QuickWinsIndexRoute = QuickWinsIndexRouteImport.update({
+  id: '/quick-wins/',
+  path: '/quick-wins/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuickWinsIdRoute = QuickWinsIdRouteImport.update({
+  id: '/quick-wins/$id',
+  path: '/quick-wins/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReferralIdRoute = ReferralIdRouteImport.update({
   id: '/referral/$id',
   path: '/referral/$id',
@@ -67,7 +79,9 @@ export interface FileRoutesByFullPath {
   '/new': typeof NewRoute
   '/queues': typeof QueuesRoute
   '/today': typeof TodayRoute
+  '/quick-wins/$id': typeof QuickWinsIdRoute
   '/referral/$id': typeof ReferralIdRoute
+  '/quick-wins/': typeof QuickWinsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -77,7 +91,9 @@ export interface FileRoutesByTo {
   '/new': typeof NewRoute
   '/queues': typeof QueuesRoute
   '/today': typeof TodayRoute
+  '/quick-wins/$id': typeof QuickWinsIdRoute
   '/referral/$id': typeof ReferralIdRoute
+  '/quick-wins': typeof QuickWinsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -88,7 +104,9 @@ export interface FileRoutesById {
   '/new': typeof NewRoute
   '/queues': typeof QueuesRoute
   '/today': typeof TodayRoute
+  '/quick-wins/$id': typeof QuickWinsIdRoute
   '/referral/$id': typeof ReferralIdRoute
+  '/quick-wins/': typeof QuickWinsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -100,7 +118,9 @@ export interface FileRouteTypes {
     | '/new'
     | '/queues'
     | '/today'
+    | '/quick-wins/$id'
     | '/referral/$id'
+    | '/quick-wins/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -110,7 +130,9 @@ export interface FileRouteTypes {
     | '/new'
     | '/queues'
     | '/today'
+    | '/quick-wins/$id'
     | '/referral/$id'
+    | '/quick-wins'
   id:
     | '__root__'
     | '/'
@@ -120,7 +142,9 @@ export interface FileRouteTypes {
     | '/new'
     | '/queues'
     | '/today'
+    | '/quick-wins/$id'
     | '/referral/$id'
+    | '/quick-wins/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -131,7 +155,9 @@ export interface RootRouteChildren {
   NewRoute: typeof NewRoute
   QueuesRoute: typeof QueuesRoute
   TodayRoute: typeof TodayRoute
+  QuickWinsIdRoute: typeof QuickWinsIdRoute
   ReferralIdRoute: typeof ReferralIdRoute
+  QuickWinsIndexRoute: typeof QuickWinsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -185,6 +211,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TodayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/quick-wins/': {
+      id: '/quick-wins/'
+      path: '/quick-wins'
+      fullPath: '/quick-wins/'
+      preLoaderRoute: typeof QuickWinsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quick-wins/$id': {
+      id: '/quick-wins/$id'
+      path: '/quick-wins/$id'
+      fullPath: '/quick-wins/$id'
+      preLoaderRoute: typeof QuickWinsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/referral/$id': {
       id: '/referral/$id'
       path: '/referral/$id'
@@ -203,7 +243,9 @@ const rootRouteChildren: RootRouteChildren = {
   NewRoute: NewRoute,
   QueuesRoute: QueuesRoute,
   TodayRoute: TodayRoute,
+  QuickWinsIdRoute: QuickWinsIdRoute,
   ReferralIdRoute: ReferralIdRoute,
+  QuickWinsIndexRoute: QuickWinsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

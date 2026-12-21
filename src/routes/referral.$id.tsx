@@ -57,6 +57,14 @@ function ReferralView({ r, role }: { r: Referral; role: Role }) {
     setNotice({ text: `${lead} ${next.name} is ${where}.`, back: queue, stamp: next.timeline.length });
   };
   const formKey = `${queue ?? "closed"}:${r.timeline.length}`;
+  // Once the provision is confirmed, closing is the likely next step, so that panel goes first.
+  const closeFirst = r.provisionConfirmedAt !== null;
+  const closePanel = queue === "Discharge planning" && mine ? (
+            <section className="panel section-panel" aria-labelledby="close-heading">
+              <h2 id="close-heading">Close the referral</h2>
+              <CloseForm key={formKey} r={r} onDone={onDone} />
+            </section>
+          ) : null;
 
   return (
     <div className="referral-page">
@@ -69,6 +77,7 @@ function ReferralView({ r, role }: { r: Referral; role: Role }) {
               {shown.back ? <p><Link to="/queues" search={{ queue: shown.back }}>Back to {shown.back}</Link></p> : null}
             </div>
           ) : null}
+          {closeFirst ? closePanel : null}
           <section className="panel section-panel" aria-labelledby="now-heading">
             <h2 id="now-heading">{queue ? "What to do now" : "Outcome"}</h2>
             {queue === null ? <ClosedSummary r={r} /> : null}
@@ -87,12 +96,7 @@ function ReferralView({ r, role }: { r: Referral; role: Role }) {
               </div>
             ) : null}
           </section>
-          {queue === "Discharge planning" && mine ? (
-            <section className="panel section-panel" aria-labelledby="close-heading">
-              <h2 id="close-heading">Close the referral</h2>
-              <CloseForm key={formKey} r={r} onDone={onDone} />
-            </section>
-          ) : null}
+          {closeFirst ? null : closePanel}
           <DecidedSoFar r={r} />
         </div>
         <div className="referral-side">

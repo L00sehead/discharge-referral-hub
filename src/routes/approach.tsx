@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import { APPROACH } from "@/content/approach";
 
@@ -37,6 +37,7 @@ function Page() {
             <p className="stage-when">{stage.when}</p>
             <h2><span className="stage-name">{stage.name}</span> {stage.title}</h2>
             <ul className="plain-list">{stage.points.map((p) => <li key={p}>{p}</li>)}</ul>
+            {i === 1 ? <p><Link to="/quick-wins">See the quick wins</Link></p> : null}
           </li>
         ))}
       </ol>

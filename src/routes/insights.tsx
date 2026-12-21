@@ -23,6 +23,7 @@ export const Route = createFileRoute("/insights")({
 });
 
 const NOTE = "Made-up figures, to show what the report would look like. Last 28 days, worked out from the same records staff use.";
+const count = (n: number) => n.toLocaleString("en-GB");
 const rowsOf = (items: { name: string; count: number }[]): [string, number][] => items.map((i) => [i.name, i.count]);
 
 function Page() {
@@ -37,9 +38,9 @@ function Page() {
     return { key: String(d.date), short: [weekday, dayOfMonth] as [string, string], long, count: d.count, weekend: dayOfWeek === 0 || dayOfWeek === 6 };
   });
   const figures: { label: string; value: string; note?: string }[] = [
-    { label: "Referrals received", value: String(data.received), note: `About ${data.perWeek} a week` },
-    { label: "Open now", value: String(data.openNow) },
-    { label: "Open 7 days or more", value: String(data.openSevenDays) },
+    { label: "Referrals received", value: count(data.received), note: `About ${count(data.perWeek)} a week` },
+    { label: "Open now", value: count(data.openNow) },
+    { label: "Open 7 days or more", value: count(data.openSevenDays) },
     { label: "Accepted first time", value: `${data.acceptedFirstTimePct}%` },
     { label: "Middle time to agree a pathway", value: data.medianMinutesToPathway === null ? "No data" : waitText(0, Math.round(data.medianMinutesToPathway) * 60_000) },
     { label: "Pathway agreed within 2 hours", value: `${data.withinTwoHoursPct}%` },

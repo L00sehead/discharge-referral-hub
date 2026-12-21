@@ -6,7 +6,7 @@ export const QUEUES = ["Pre-triage", "Awaiting information", "Triage", "Escalate
 export type Queue = (typeof QUEUES)[number];
 
 export type EventKind = "received" | "pretriage" | "info" | "triage" | "escalation" | "sourcing" | "closure" | "note";
-export interface TimelineEvent { at: number; by: string; role: Role | "Referrer"; kind: EventKind; text: string }
+export interface TimelineEvent { at: number; by: string; role: Role | "Referrer" | "Automation"; kind: EventKind; text: string }
 
 /** What the referral document says. In the real build this is a linked file, not columns on the List. */
 export interface ReferralDocument {

@@ -31,6 +31,7 @@ export const TOUR: TourStep[] = [
     action: { label: "Close the referral", done: (s) => { const h = hero(s); return !!h && queueOf(h) === null; }, run: () => as("Admin", (r, a, n) => closeReferral(r, a, n, { destination: "P2b - Butterley", actualDischarge: n, update: "Transferred by ambulance this morning." })) } },
   { title: "What the shift lead sees", path: "/lead", role: "Shift lead", say: ["Every queue at a glance, with the longest wait in each.", "Anything waiting too long, or picked up and forgotten, shows here without anyone having to look for it."] },
   { title: "What the data can tell us", path: "/insights", role: "Shift lead", say: ["The List already has columns for why a referral was sent back. Making them required means we can show a hospital exactly what's missing.", "These figures are made up. They show what the report would look like."] },
+  { title: "Quick wins along the way", path: "/quick-wins", say: ["Eight improvements take away typing, chasing and watching. One is already in place, and some are built or tested.", "Press play on any of them. They're simulations, so nothing real is connected."] },
   { title: "How we'd get there", path: "/approach", say: ["Start small, on the List the team already uses, then remove the typing one route at a time."] },
 ];
 /** Goes to a step, first completing any earlier step that was skipped, so the patient is always in the right place. On the patient's own page it also picks the referral up, so the audience can see the form. */

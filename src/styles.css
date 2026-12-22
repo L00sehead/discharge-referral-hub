@@ -514,3 +514,9 @@ div.context-block .facts > div:first-child { grid-column: 1 / -1; }
   .data-table tr.expand-row { padding: 0; }
   .data-table td.expand-cell { display: block; padding: 8px; }
 }
+
+.beds-input { width: 64px; min-height: 36px; padding: 4px 8px; background: var(--card); color: var(--foreground); border: 1px solid var(--secondary-text); border-radius: var(--panel-radius); font: inherit; }
+.beds-input[aria-invalid="true"] { border: 2px solid var(--alert); }
+.beds-error { color: var(--alert); }
+.beds-admin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.beds-admin .queue-blurb { margin: 0; }

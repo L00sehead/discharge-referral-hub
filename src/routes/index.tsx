@@ -1,3 +1,4 @@
+import { p2Beds } from "@/lib/p2-beds";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { TOUR } from "@/content/walkthrough";
 import { store, useDemo } from "@/data/store";
@@ -33,6 +34,7 @@ function Page() {
   const closed = state.referrals.length - open;
   const start = () => {
     permissions.reset();
+    p2Beds.reset();
     store.reset();
     store.setTour({ open: true, step: 0 });
     const first = TOUR[0];

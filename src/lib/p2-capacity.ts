@@ -14,8 +14,8 @@ export const UNIT_BEDS: Record<string, { beds: number; flexedTo?: number }> = {
   "Bennerley Fields": { beds: 40 }, "Perth House": { beds: 24 }, "Staveley Centre": { beds: 32 }, "Thomas Fields": { beds: 19 }, "Alton Ward": { beds: 12 },
   "Butterley Ward": { beds: 16 }, "Fenton Ward": { beds: 8, flexedTo: 10 }, "Heanor Ward": { beds: 16 }, "Okeover Ward": { beds: 16 }, "Oker Ward": { beds: 12 },
 };
-/** Beds open now: the flexed number when there is one, otherwise the usual number. Null when the unit has no figure. */
-export const bedsOpen = (unit: string): number | null => { const b = UNIT_BEDS[unit]; return b ? (b.flexedTo ?? b.beds) : null; };
+/** Beds open now: the number an admin has set when there is one, then the flexed number, otherwise the usual number. Null when the unit has no figure. */
+export const bedsOpen = (unit: string, set?: Record<string, number>): number | null => { const b = UNIT_BEDS[unit]; return b ? (set?.[unit] ?? b.flexedTo ?? b.beds) : null; };
 export const NO_UNIT = "Unit not recorded";
 /** Admitted means in a bed; accepted by a unit but not yet admitted means due in; otherwise still waiting for a unit. */
 export const stateOf = (row: P2Row): P2State => (row.admitted !== undefined ? "In a bed" : row.unit ? "Due in" : "Waiting");
@@ -41,18 +41,18 @@ const median = (n: number[]) => { if (!n.length) return null; const s = [...n].s
 export const daysBetween = (then: number, now: number) => Math.max(0, Math.floor((now - then) / DAY));
 
 export interface UnitSummary { unit: string; type: string; beds: number | null; usualBeds: number | null; free: number | null; inBed: number; dueIn: number; ready: number; booked: number; medianStay: number | null }
-export function unitSummaries(people: P2Person[], now: number): UnitSummary[] {
+export function unitSummaries(people: P2Person[], now: number, set?: Record<string, number>): UnitSummary[] {
   const names = [...new Set(people.filter((p) => p.state !== "Waiting").map((p) => p.unit ?? NO_UNIT))];
   return names.map((unit) => {
     const here = people.filter((p) => (p.unit ?? NO_UNIT) === unit), inBed = here.filter((p) => p.state === "In a bed");
-    const beds = bedsOpen(unit);
+    const beds = bedsOpen(unit, set);
     return { unit, type: unit === NO_UNIT ? "" : unitType(unit), beds, usualBeds: UNIT_BEDS[unit]?.beds ?? null, free: beds === null ? null : beds - inBed.length, inBed: inBed.length, dueIn: here.filter((p) => p.state === "Due in").length, ready: inBed.filter((p) => p.nctr !== null).length,
       booked: inBed.filter((p) => p.booked !== null).length, medianStay: median(inBed.map((p) => daysBetween(p.admitted ?? now, now))) };
   }).sort((a, b) => (a.unit === NO_UNIT ? 1 : b.unit === NO_UNIT ? -1 : a.type.localeCompare(b.type) || a.unit.localeCompare(b.unit)));
 }
-export function capacityTotals(people: P2Person[]) {
+export function capacityTotals(people: P2Person[], set?: Record<string, number>) {
   const inBed = people.filter((p) => p.state === "In a bed");
-  const beds = [...new Set(people.filter((p) => p.state !== "Waiting" && p.unit !== null).map((p) => p.unit as string))].reduce((n, u) => n + (bedsOpen(u) ?? 0), 0);
+  const beds = [...new Set(people.filter((p) => p.state !== "Waiting" && p.unit !== null).map((p) => p.unit as string))].reduce((n, u) => n + (bedsOpen(u, set) ?? 0), 0);
   const counted = inBed.filter((p) => p.unit !== null && bedsOpen(p.unit) !== null).length;
   return { beds, free: beds - counted, inBed: inBed.length, dueIn: people.filter((p) => p.state === "Due in").length, waiting: people.filter((p) => p.state === "Waiting").length, ready: inBed.filter((p) => p.nctr !== null).length, booked: inBed.filter((p) => p.booked !== null).length };
 }

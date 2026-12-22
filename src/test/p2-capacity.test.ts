@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_BEDS, parseBeds, withBeds } from "@/lib/p2-beds";
 import { capacityTotals, delayReasons, NO_UNIT, p2People, stateOf, unitSummaries, unitType, withUnit } from "@/lib/p2-capacity";
 
 const now = new Date(2026, 11, 22, 14, 5).getTime();
@@ -35,6 +36,15 @@ describe("P2 capacity from the tracker", () => {
     expect(units.find((u) => u.unit === "Fenton Ward")).toMatchObject({ beds: 10, usualBeds: 8, inBed: 6, free: 4 });
     expect(units.map((u) => u.beds)).toEqual([40, 24, 32, 19, 12, 16, 10, 16, 16, 12]);
     expect(capacityTotals(shown)).toMatchObject({ beds: 197, free: 28 });
+  });
+  it("lets an admin close or re-open beds: free beds and totals follow the number set, and only whole numbers from 0 to 99 are taken", () => {
+    const shown = withUnit(people), set = withBeds(DEFAULT_BEDS, "Bennerley Fields", 36);
+    expect(unitSummaries(shown, now, set).find((u) => u.unit === "Bennerley Fields")).toMatchObject({ beds: 36, usualBeds: 40, inBed: 39, free: -3 });
+    expect(capacityTotals(shown, set)).toMatchObject({ beds: 193, free: 24 });
+    expect(capacityTotals(shown, DEFAULT_BEDS)).toMatchObject({ beds: 197, free: 28 });
+    expect([parseBeds("12"), parseBeds("0"), parseBeds(""), parseBeds("1.5"), parseBeds("-2"), parseBeds("100")]).toEqual([12, 0, null, null, null, null]);
+    expect(() => withBeds(DEFAULT_BEDS, "Made-up Ward", 5)).toThrow();
+    expect(() => withBeds(DEFAULT_BEDS, "Oker Ward", -1)).toThrow();
   });
   it("counts a delay reason for everyone who is ready to leave", () => {
     expect(delayReasons(people).reduce((n, r) => n + r.count, 0)).toBe(51);

@@ -5,6 +5,8 @@ import { Skeleton } from "@/components/form-fields";
 import { useDemo } from "@/data/store";
 import { useNow } from "@/hooks/use-now";
 import { formatDate } from "@/lib/format";
+import { DEFAULT_BEDS, MAX_BEDS, p2Beds, parseBeds, useP2Beds, withBeds } from "@/lib/p2-beds";
+import { ADMIN_ROLE } from "@/lib/permissions";
 import { capacityTotals, daysBetween, delayReasons, NO_UNIT, p2People, unitSummaries, withUnit, type P2Person } from "@/lib/p2-capacity";
 
 export const Route = createFileRoute("/capacity")({
@@ -32,9 +34,11 @@ function Page() {
   const everyone = useMemo(() => p2People(now), [now]);
   const people = useMemo(() => withUnit(everyone), [everyone]);
   const leftOut = everyone.length - people.length;
-  const units = useMemo(() => unitSummaries(people, now), [people, now]);
+  const beds = useP2Beds();
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const units = useMemo(() => unitSummaries(people, now, beds), [people, now, beds]);
   if (!state.ready) return (<><h1>P2 bed capacity</h1><p className="lead">{LEAD}</p><Skeleton /></>);
-  const totals = capacityTotals(people), reasons = delayReasons(people);
+  const totals = capacityTotals(people, beds), reasons = delayReasons(people);
   const byName = (a: P2Person, b: P2Person) => a.name.localeCompare(b.name);
   const dueIn = people.filter((p) => p.state === "Due in").sort((a, b) => (a.planned ?? Infinity) - (b.planned ?? Infinity) || byName(a, b));
   const waiting = people.filter((p) => p.state === "Waiting").sort((a, b) => (a.sourcing ?? Infinity) - (b.sourcing ?? Infinity) || byName(a, b));
@@ -43,6 +47,10 @@ function Page() {
   /** The patient's name, as a link to their hub record when one has the same name. */
   const patient = (p: P2Person) => { const id = recordIds.get(p.name); return id === undefined ? p.name : <Link to="/referral/$id" params={{ id: String(id) }} className="patient-link">{p.name}</Link>; };
   const linked = [...dueIn, ...waiting].filter((p) => recordIds.has(p.name)).length;
+  const isAdmin = state.role === ADMIN_ROLE, changed = beds !== DEFAULT_BEDS;
+  /** Keeps what is typed, and saves it as soon as it is a whole number from 0 to 99. */
+  const typeBeds = (unit: string, text: string) => { setDraft((d) => ({ ...d, [unit]: text })); const n = parseBeds(text); if (n !== null) p2Beds.set(withBeds(beds, unit, n)); };
+  const leaveBeds = (unit: string) => setDraft((d) => { const { [unit]: _gone, ...rest } = d; return rest; });
   const toggle = (unit: string) => setOpen((now) => (now.includes(unit) ? now.filter((u) => u !== unit) : [...now, unit]));
   return (
     <div className="content-page is-wide">
@@ -69,6 +77,10 @@ function Page() {
       <section className="lead-section" aria-labelledby="units-heading">
         <h2 id="units-heading">Beds by unit</h2>
         <p className="queue-blurb">Ready to leave means the tracker has a date the person no longer needed the bed. Free beds are the unit’s beds less the people in a bed now. Middle stay is for the people in a bed now. Choose a unit to see who is in its beds.</p>
+        <div className="beds-admin">
+          <p className="queue-blurb">{isAdmin ? "As Admin you can change the beds open in each unit when beds close or re-open. Changes are saved as you type." : "The Admin role can change the beds open in each unit when beds close or re-open."}</p>
+          {isAdmin && changed ? <button type="button" className="btn btn-quiet btn-small" onClick={() => { setDraft({}); p2Beds.reset(); }}>Restore original bed numbers</button> : null}
+        </div>
         <div className="panel table-panel">
           <table className="data-table">
             <caption className="visually-hidden">P2 beds in use and expected arrivals, by unit</caption>
@@ -87,7 +99,16 @@ function Page() {
                         ) : <strong>{u.unit}</strong>}
                       </td>
                       <td data-label="Type">{u.type || "Not recorded"}</td>
-                      <td data-label="Beds">{u.beds ?? "Not recorded"}{u.beds !== null && u.usualBeds !== null && u.beds !== u.usualBeds ? <span className="cell-sub">Usually {u.usualBeds}, flexed to {u.beds}</span> : null}</td>
+                      <td data-label="Beds">
+                        {isAdmin && u.beds !== null ? (
+                          <>
+                            <input type="text" inputMode="numeric" className="beds-input" aria-label={`Beds open in ${u.unit}`} aria-invalid={draft[u.unit] !== undefined && parseBeds(draft[u.unit] ?? "") === null} value={draft[u.unit] ?? String(u.beds)} maxLength={2}
+                              onChange={(e) => typeBeds(u.unit, e.target.value)} onBlur={() => leaveBeds(u.unit)} />
+                            {draft[u.unit] !== undefined && parseBeds(draft[u.unit] ?? "") === null ? <span className="cell-sub beds-error">Enter a whole number from 0 to {MAX_BEDS}</span> : null}
+                          </>
+                        ) : (u.beds ?? "Not recorded")}
+                        {u.beds !== null && u.usualBeds !== null && u.beds !== u.usualBeds ? <span className="cell-sub">Usually {u.usualBeds}, {u.beds > u.usualBeds ? "flexed to" : "now"} {u.beds}</span> : null}
+                      </td>
                       <td data-label="In a bed now">{u.inBed}</td>
                       <td data-label="Free beds">{u.free === null ? "Not recorded" : u.free < 0 ? `${-u.free} over` : u.free}</td>
                       <td data-label="Due to come in">{u.dueIn}</td>

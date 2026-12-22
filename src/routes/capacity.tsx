@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/form-fields";
 import { useDemo } from "@/data/store";
 import { useNow } from "@/hooks/use-now";
 import { formatDate } from "@/lib/format";
-import { capacityTotals, daysBetween, delayReasons, NO_UNIT, p2People, unitSummaries, type P2Person } from "@/lib/p2-capacity";
+import { capacityTotals, daysBetween, delayReasons, NO_UNIT, p2People, unitSummaries, withUnit, type P2Person } from "@/lib/p2-capacity";
 
 export const Route = createFileRoute("/capacity")({
   head: () => ({
@@ -29,7 +29,9 @@ function Page() {
   const state = useDemo();
   const now = useNow();
   const [open, setOpen] = useState<string[]>([]);
-  const people = useMemo(() => p2People(now), [now]);
+  const everyone = useMemo(() => p2People(now), [now]);
+  const people = useMemo(() => withUnit(everyone), [everyone]);
+  const leftOut = everyone.length - people.length;
   const units = useMemo(() => unitSummaries(people, now), [people, now]);
   if (!state.ready) return (<><h1>P2 bed capacity</h1><p className="lead">{LEAD}</p><Skeleton /></>);
   const totals = capacityTotals(people), reasons = delayReasons(people);
@@ -48,6 +50,7 @@ function Page() {
         <h2 id="capacity-data-heading">About these figures</h2>
         <p>These come from the synthetic copy of the P2 tracker, with dummy names. Dates are moved so the list looks as if it was taken today.</p>
         <p>The tracker does not record how many beds each unit has, so this page shows beds in use and who is coming in, not free beds.</p>
+        {leftOut > 0 ? <p>{leftOut} people have an admission date but no unit recorded. They are left out of this page.</p> : null}
       </section>
       <dl className="figures is-compact" aria-label="P2 bed totals">
         <div className="panel figure"><dt>In a P2 bed now</dt><dd>{totals.inBed}</dd></div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { capacityTotals, delayReasons, NO_UNIT, p2People, stateOf, unitSummaries, unitType } from "@/lib/p2-capacity";
+import { capacityTotals, delayReasons, NO_UNIT, p2People, stateOf, unitSummaries, unitType, withUnit } from "@/lib/p2-capacity";
 
 const now = new Date(2026, 11, 22, 14, 5).getTime();
 const people = p2People(now);
@@ -20,6 +20,14 @@ describe("P2 capacity from the tracker", () => {
     expect(units.find((u) => u.unit === "Bennerley Fields")).toMatchObject({ type: "P2a", inBed: 39 });
     expect(unitType("Butterley Ward")).toBe("P2b");
     expect(units.at(-1)?.unit).toBe(NO_UNIT);
+  });
+  it("leaves out people admitted with no unit recorded, so no unit row is shown for them", () => {
+    const shown = withUnit(people);
+    expect(people.length - shown.length).toBe(47);
+    expect(capacityTotals(shown)).toMatchObject({ inBed: 169, dueIn: 20, waiting: 23 });
+    const units = unitSummaries(shown, now);
+    expect(units.some((u) => u.unit === NO_UNIT)).toBe(false);
+    expect(units.reduce((n, u) => n + u.inBed, 0)).toBe(169);
   });
   it("counts a delay reason for everyone who is ready to leave", () => {
     expect(delayReasons(people).reduce((n, r) => n + r.count, 0)).toBe(51);

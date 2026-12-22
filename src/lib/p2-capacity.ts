@@ -22,6 +22,9 @@ export function p2People(now: number, rows: readonly P2Row[] = P2_ROWS): P2Perso
     sourcing: at(row.sourcing), planned: at(row.planned), admitted: at(row.admitted), nctr: at(row.nctr), booked: at(row.booked), edd: at(row.edd),
   }));
 }
+/** People admitted with nothing under "Accepted by" have no unit to sit under, so the page leaves them out of every figure. */
+export const hasNoUnit = (p: P2Person) => p.state === "In a bed" && p.unit === null;
+export const withUnit = (people: P2Person[]) => people.filter((p) => !hasNoUnit(p));
 /** P2a or P2b, read from the app's list of discharge destinations (for example "P2a - Bennerley Fields"). */
 export function unitType(unit: string): string {
   const first = unit.split(" ")[0] ?? unit;

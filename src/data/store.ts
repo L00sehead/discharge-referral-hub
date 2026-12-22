@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Actor, Referral, Role } from "@/domain/types";
-import { generateReferrals } from "./generate";
+import { seedReferrals } from "./hubList";
 import { personFor } from "@/lib/permissions";
 
 /** In-memory demo store. Nothing leaves the browser: only changes made during the demo are kept, in localStorage. */
@@ -28,7 +28,7 @@ function init() {
   const usable = saved && Array.isArray(saved.changed) && Date.now() - saved.seededAt < FRESH_FOR ? saved : null;
   const seededAt = usable?.seededAt ?? Date.now();
   changed = new Map((usable?.changed ?? []).map((r) => [r.id, r]));
-  state = { ready: true, seededAt, role: usable?.role ?? "Care coordinator", referrals: merge(generateReferrals(seededAt)), tour: usable?.tour ?? { open: false, step: 0 } };
+  state = { ready: true, seededAt, role: usable?.role ?? "Care coordinator", referrals: merge(seedReferrals(seededAt)), tour: usable?.tour ?? { open: false, step: 0 } };
 }
 export const store = {
   getState: () => state,
@@ -51,6 +51,6 @@ export const store = {
   },
   setTour(tour: Partial<DemoState["tour"]>) { set({ tour: { ...state.tour, ...tour } }); },
   /** Back to the starting patients, with fresh times. */
-  reset() { changed = new Map(); const seededAt = Date.now(); set({ ready: true, seededAt, role: "Care coordinator", referrals: generateReferrals(seededAt), tour: { open: state.tour.open, step: 0 } }); },
+  reset() { changed = new Map(); const seededAt = Date.now(); set({ ready: true, seededAt, role: "Care coordinator", referrals: seedReferrals(seededAt), tour: { open: state.tour.open, step: 0 } }); },
 };
 export const useDemo = (): DemoState => useSyncExternalStore(store.subscribe, store.getState, () => EMPTY);

@@ -30,4 +30,4 @@ export function unusedName(all: Referral[]): string {
   for (const surname of SURNAMES) for (const first of FEMALE) if (!used.has(`${first} ${surname}`)) return `${first} ${surname}`;
   return "";
 }
-export const firstOpenWithNhs = (all: Referral[]): Referral | undefined => all.find((r) => r.status !== STATUS.closed && r.nhsNumber !== null);
+export const firstOpenWithNhs = (all: Referral[]): Referral | undefined => all.find((r) => r.status !== STATUS.closed && r.nhsNumber !== null && nhsNumberValid(r.nhsNumber));

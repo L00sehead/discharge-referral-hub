@@ -431,7 +431,7 @@ div.context-block .facts > div:first-child { grid-column: 1 / -1; }
 .letter-lines dt { color: var(--secondary-text); }
 .letter-lines dd { margin: 0; }
 
-@media (max-width: 1365px) {
+@media (max-width: 1499px) {
   .top-bar-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; padding-block: 10px; }
   .product-name { width: fit-content; }
   .menu-toggle { display: block; }

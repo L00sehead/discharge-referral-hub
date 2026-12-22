@@ -11,7 +11,7 @@ describe("P2 capacity from the tracker", () => {
     expect(stateOf({ name: "C", firstUnit: "Staveley" })).toBe("Waiting");
   });
   it("matches the tracker's totals", () => {
-    expect(capacityTotals(people)).toEqual({ inBed: 216, dueIn: 20, waiting: 23, ready: 51, booked: 8 });
+    expect(capacityTotals(people)).toMatchObject({ inBed: 216, dueIn: 20, waiting: 23, ready: 51, booked: 8 });
   });
   it("adds up by unit, with P2a and P2b read from the destination list", () => {
     const units = unitSummaries(people, now);
@@ -28,6 +28,13 @@ describe("P2 capacity from the tracker", () => {
     const units = unitSummaries(shown, now);
     expect(units.some((u) => u.unit === NO_UNIT)).toBe(false);
     expect(units.reduce((n, u) => n + u.inBed, 0)).toBe(169);
+  });
+  it("uses the team's bed numbers: 197 open with Fenton flexed from 8 to 10, and free beds are beds less people in a bed", () => {
+    const shown = withUnit(people), units = unitSummaries(shown, now);
+    expect(units.find((u) => u.unit === "Bennerley Fields")).toMatchObject({ beds: 40, free: 1 });
+    expect(units.find((u) => u.unit === "Fenton Ward")).toMatchObject({ beds: 10, usualBeds: 8, inBed: 6, free: 4 });
+    expect(units.map((u) => u.beds)).toEqual([40, 24, 32, 19, 12, 16, 10, 16, 16, 12]);
+    expect(capacityTotals(shown)).toMatchObject({ beds: 197, free: 28 });
   });
   it("counts a delay reason for everyone who is ready to leave", () => {
     expect(delayReasons(people).reduce((n, r) => n + r.count, 0)).toBe(51);

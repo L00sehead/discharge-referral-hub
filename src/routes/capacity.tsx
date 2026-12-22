@@ -49,11 +49,13 @@ function Page() {
       <section className="panel section-panel" aria-labelledby="capacity-data-heading">
         <h2 id="capacity-data-heading">About these figures</h2>
         <p>These come from the synthetic copy of the P2 tracker, with dummy names. Dates are moved so the list looks as if it was taken today.</p>
-        <p>The tracker does not record how many beds each unit has, so this page shows beds in use and who is coming in, not free beds.</p>
+        <p>The tracker does not record how many beds each unit has. Bed numbers were given by the team, and free beds are those numbers less the people in a bed now.</p>
         {leftOut > 0 ? <p>{leftOut} people have an admission date but no unit recorded. They are left out of this page.</p> : null}
       </section>
       <dl className="figures is-compact" aria-label="P2 bed totals">
+        <div className="panel figure"><dt>P2 beds open</dt><dd>{totals.beds}</dd></div>
         <div className="panel figure"><dt>In a P2 bed now</dt><dd>{totals.inBed}</dd></div>
+        <div className="panel figure"><dt>Free beds now</dt><dd>{totals.free}</dd></div>
         <div className="panel figure"><dt>Accepted and due to come in</dt><dd>{totals.dueIn}</dd></div>
         <div className="panel figure"><dt>Waiting for a unit to accept</dt><dd>{totals.waiting}</dd></div>
         <div className="panel figure"><dt>In a bed but ready to leave</dt><dd>{totals.ready}</dd></div>
@@ -61,11 +63,11 @@ function Page() {
       </dl>
       <section className="lead-section" aria-labelledby="units-heading">
         <h2 id="units-heading">Beds by unit</h2>
-        <p className="queue-blurb">Ready to leave means the tracker has a date the person no longer needed the bed. Middle stay is for the people in a bed now. Choose a unit to see who is in its beds.</p>
+        <p className="queue-blurb">Ready to leave means the tracker has a date the person no longer needed the bed. Free beds are the unit’s beds less the people in a bed now. Middle stay is for the people in a bed now. Choose a unit to see who is in its beds.</p>
         <div className="panel table-panel">
           <table className="data-table">
             <caption className="visually-hidden">P2 beds in use and expected arrivals, by unit</caption>
-            <thead><tr><th scope="col">Unit</th><th scope="col">Type</th><th scope="col">In a bed now</th><th scope="col">Due to come in</th><th scope="col">Ready to leave</th><th scope="col">Discharge booked</th><th scope="col">Middle stay so far</th></tr></thead>
+            <thead><tr><th scope="col">Unit</th><th scope="col">Type</th><th scope="col">Beds</th><th scope="col">In a bed now</th><th scope="col">Free beds</th><th scope="col">Due to come in</th><th scope="col">Ready to leave</th><th scope="col">Discharge booked</th><th scope="col">Middle stay so far</th></tr></thead>
             <tbody>
               {units.map((u, index) => {
                 const shown = open.includes(u.unit), id = `unit-patients-${index}`, noUnit = u.unit === NO_UNIT;
@@ -80,7 +82,9 @@ function Page() {
                         ) : <strong>{u.unit}</strong>}
                       </td>
                       <td data-label="Type">{u.type || "Not recorded"}</td>
+                      <td data-label="Beds">{u.beds ?? "Not recorded"}{u.beds !== null && u.usualBeds !== null && u.beds !== u.usualBeds ? <span className="cell-sub">Usually {u.usualBeds}, flexed to {u.beds}</span> : null}</td>
                       <td data-label="In a bed now">{u.inBed}</td>
+                      <td data-label="Free beds">{u.free === null ? "Not recorded" : u.free < 0 ? `${-u.free} over` : u.free}</td>
                       <td data-label="Due to come in">{u.dueIn}</td>
                       <td data-label="Ready to leave">{u.ready}</td>
                       <td data-label="Discharge booked">{u.booked}</td>
@@ -88,7 +92,7 @@ function Page() {
                     </tr>
                     {shown ? (
                       <tr id={id} className="expand-row">
-                        <td colSpan={7} className="expand-cell">
+                        <td colSpan={9} className="expand-cell">
                           {noUnit ? <p className="hint">These people have an admission date in the tracker but nothing under “Accepted by”. The first unit asked, and its answer, is shown instead.</p> : null}
                           <table className="data-table">
                             <caption className="visually-hidden">People in a bed in {u.unit}, longest stay first</caption>

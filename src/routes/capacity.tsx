@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Fragment, useMemo, useState } from "react";
 import { BarList, ChartCard } from "@/components/charts";
 import { Skeleton } from "@/components/form-fields";
@@ -39,6 +39,10 @@ function Page() {
   const dueIn = people.filter((p) => p.state === "Due in").sort((a, b) => (a.planned ?? Infinity) - (b.planned ?? Infinity) || byName(a, b));
   const waiting = people.filter((p) => p.state === "Waiting").sort((a, b) => (a.sourcing ?? Infinity) - (b.sourcing ?? Infinity) || byName(a, b));
   const inBed = (unit: string) => people.filter((p) => p.state === "In a bed" && (p.unit ?? NO_UNIT) === unit).sort((a, b) => (a.admitted ?? 0) - (b.admitted ?? 0) || byName(a, b));
+  const recordIds = new Map(state.referrals.map((r) => [r.name, r.id]));
+  /** The patient's name, as a link to their hub record when one has the same name. */
+  const patient = (p: P2Person) => { const id = recordIds.get(p.name); return id === undefined ? p.name : <Link to="/referral/$id" params={{ id: String(id) }} className="patient-link">{p.name}</Link>; };
+  const linked = [...dueIn, ...waiting].filter((p) => recordIds.has(p.name)).length;
   const toggle = (unit: string) => setOpen((now) => (now.includes(unit) ? now.filter((u) => u !== unit) : [...now, unit]));
   return (
     <div className="content-page is-wide">
@@ -50,6 +54,7 @@ function Page() {
         <h2 id="capacity-data-heading">About these figures</h2>
         <p>These come from the synthetic copy of the P2 tracker, with dummy names. Dates are moved so the list looks as if it was taken today.</p>
         <p>The tracker does not record how many beds each unit has. Bed numbers were given by the team, and free beds are those numbers less the people in a bed now.</p>
+        <p>In the two lower tables, a name that is also in the referral list opens that referral ({linked} of {dueIn.length + waiting.length} here). The two test lists were made separately, so that referral’s details will not match the tracker here; the real lists would be matched on NHS number.</p>
         {leftOut > 0 ? <p>{leftOut} people have an admission date but no unit recorded. They are left out of this page.</p> : null}
       </section>
       <dl className="figures is-compact" aria-label="P2 bed totals">
@@ -133,7 +138,7 @@ function Page() {
               <tbody>
                 {dueIn.map((p) => (
                   <tr key={p.name}>
-                    <td data-label="Patient">{p.name}<span className="cell-sub">From {p.hospital ?? "hospital not recorded"}</span></td>
+                    <td data-label="Patient">{patient(p)}<span className="cell-sub">From {p.hospital ?? "hospital not recorded"}</span></td>
                     <td data-label="Going to">{p.unit}<span className="cell-sub">{p.pathway ?? "Pathway not recorded"}</span></td>
                     <td data-label="Planned transfer" className="nowrap">{day(p.planned)}</td>
                     <td data-label="Transfer">{p.transfer === "Yes" ? "Arranged" : (p.transfer ?? "Not recorded")}</td>
@@ -152,7 +157,7 @@ function Page() {
               <tbody>
                 {waiting.map((p) => (
                   <tr key={p.name}>
-                    <td data-label="Patient">{p.name}<span className="cell-sub">From {p.hospital ?? "hospital not recorded"}</span></td>
+                    <td data-label="Patient">{patient(p)}<span className="cell-sub">From {p.hospital ?? "hospital not recorded"}</span></td>
                     <td data-label="Pathway">{p.pathway ?? "Not recorded"}</td>
                     <td data-label="Waiting" className="nowrap">{p.sourcing === null ? "Not recorded" : days(daysBetween(p.sourcing, now))}</td>
                     <td data-label="First unit asked">{p.firstUnit ?? "None yet"}<span className="cell-sub">{p.firstUnit ? (p.firstResponse ? `${p.firstResponse}${p.rejection ? `: ${p.rejection}` : ""}` : "No answer recorded") : ""}</span></td>

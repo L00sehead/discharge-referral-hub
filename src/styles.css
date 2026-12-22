@@ -501,4 +501,16 @@ div.context-block .facts > div:first-child { grid-column: 1 / -1; }
   .tour-controls { justify-items: start; max-width: none; }
   .tour-say { grid-row: auto; }
 }
-.capacity-unit { max-width: 320px; }
+.unit-toggle { display: inline-flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; padding-left: 0; gap: 2px 10px; text-align: left; text-decoration: none; }
+.unit-toggle strong { text-decoration: underline; text-underline-offset: 3px; }
+.unit-toggle-hint { font-size: 14px; color: var(--secondary-text); }
+.data-table td.expand-cell { padding: 8px 10px 12px 24px; background: var(--background); }
+.data-table td.expand-cell::before { content: none; }
+.data-table tbody tr.expand-row:hover > td { background: var(--background); }
+.expand-cell .data-table { background: var(--card); border: 1px solid var(--border); border-radius: var(--panel-radius); }
+.expand-cell .data-table th { position: static; }
+.expand-cell .hint { margin: 0 0 8px; }
+@media (max-width: 899px) {
+  .data-table tr.expand-row { padding: 0; }
+  .data-table td.expand-cell { display: block; padding: 8px; }
+}

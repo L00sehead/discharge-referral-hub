@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { BarList, ChartCard } from "@/components/charts";
 import { Skeleton } from "@/components/form-fields";
 import { useDemo } from "@/data/store";
@@ -28,7 +28,7 @@ const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 function Page() {
   const state = useDemo();
   const now = useNow();
-  const [unit, setUnit] = useState("");
+  const [open, setOpen] = useState<string[]>([]);
   const people = useMemo(() => p2People(now), [now]);
   const units = useMemo(() => unitSummaries(people, now), [people, now]);
   if (!state.ready) return (<><h1>P2 bed capacity</h1><p className="lead">{LEAD}</p><Skeleton /></>);
@@ -36,8 +36,8 @@ function Page() {
   const byName = (a: P2Person, b: P2Person) => a.name.localeCompare(b.name);
   const dueIn = people.filter((p) => p.state === "Due in").sort((a, b) => (a.planned ?? Infinity) - (b.planned ?? Infinity) || byName(a, b));
   const waiting = people.filter((p) => p.state === "Waiting").sort((a, b) => (a.sourcing ?? Infinity) - (b.sourcing ?? Infinity) || byName(a, b));
-  const chosen = unit || (units[0]?.unit ?? "");
-  const inBed = people.filter((p) => p.state === "In a bed" && (p.unit ?? NO_UNIT) === chosen).sort((a, b) => (a.admitted ?? 0) - (b.admitted ?? 0) || byName(a, b));
+  const inBed = (unit: string) => people.filter((p) => p.state === "In a bed" && (p.unit ?? NO_UNIT) === unit).sort((a, b) => (a.admitted ?? 0) - (b.admitted ?? 0) || byName(a, b));
+  const toggle = (unit: string) => setOpen((now) => (now.includes(unit) ? now.filter((u) => u !== unit) : [...now, unit]));
   return (
     <div className="content-page is-wide">
       <div>
@@ -58,23 +58,60 @@ function Page() {
       </dl>
       <section className="lead-section" aria-labelledby="units-heading">
         <h2 id="units-heading">Beds by unit</h2>
-        <p className="queue-blurb">Ready to leave means the tracker has a date the person no longer needed the bed. Middle stay is for the people in a bed now.</p>
+        <p className="queue-blurb">Ready to leave means the tracker has a date the person no longer needed the bed. Middle stay is for the people in a bed now. Choose a unit to see who is in its beds.</p>
         <div className="panel table-panel">
           <table className="data-table">
             <caption className="visually-hidden">P2 beds in use and expected arrivals, by unit</caption>
             <thead><tr><th scope="col">Unit</th><th scope="col">Type</th><th scope="col">In a bed now</th><th scope="col">Due to come in</th><th scope="col">Ready to leave</th><th scope="col">Discharge booked</th><th scope="col">Middle stay so far</th></tr></thead>
             <tbody>
-              {units.map((u) => (
-                <tr key={u.unit}>
-                  <td data-label="Unit"><strong>{u.unit}</strong></td>
-                  <td data-label="Type">{u.type || "Not recorded"}</td>
-                  <td data-label="In a bed now">{u.inBed}</td>
-                  <td data-label="Due to come in">{u.dueIn}</td>
-                  <td data-label="Ready to leave">{u.ready}</td>
-                  <td data-label="Discharge booked">{u.booked}</td>
-                  <td data-label="Middle stay so far">{u.medianStay === null ? "Nobody in a bed" : days(Math.round(u.medianStay))}</td>
-                </tr>
-              ))}
+              {units.map((u, index) => {
+                const shown = open.includes(u.unit), id = `unit-patients-${index}`, noUnit = u.unit === NO_UNIT;
+                return (
+                  <Fragment key={u.unit}>
+                    <tr>
+                      <td data-label="Unit">
+                        {u.inBed > 0 ? (
+                          <button type="button" className="btn btn-quiet btn-inline unit-toggle" aria-expanded={shown} aria-controls={id} onClick={() => toggle(u.unit)}>
+                            <strong>{u.unit}</strong><span className="unit-toggle-hint">{shown ? "Hide patients" : "Show patients"}</span>
+                          </button>
+                        ) : <strong>{u.unit}</strong>}
+                      </td>
+                      <td data-label="Type">{u.type || "Not recorded"}</td>
+                      <td data-label="In a bed now">{u.inBed}</td>
+                      <td data-label="Due to come in">{u.dueIn}</td>
+                      <td data-label="Ready to leave">{u.ready}</td>
+                      <td data-label="Discharge booked">{u.booked}</td>
+                      <td data-label="Middle stay so far">{u.medianStay === null ? "Nobody in a bed" : days(Math.round(u.medianStay))}</td>
+                    </tr>
+                    {shown ? (
+                      <tr id={id} className="expand-row">
+                        <td colSpan={7} className="expand-cell">
+                          {noUnit ? <p className="hint">These people have an admission date in the tracker but nothing under “Accepted by”. The first unit asked, and its answer, is shown instead.</p> : null}
+                          <table className="data-table">
+                            <caption className="visually-hidden">People in a bed in {u.unit}, longest stay first</caption>
+                            <thead><tr><th scope="col">Patient</th><th scope="col">{noUnit ? "First unit asked" : "Area or floor"}</th><th scope="col">Admitted</th><th scope="col">Stay so far</th><th scope="col">Ready to leave since</th><th scope="col">Discharge booked</th><th scope="col">Note</th></tr></thead>
+                            <tbody>
+                              {inBed(u.unit).map((p) => (
+                                <tr key={p.name}>
+                                  <td data-label="Patient">{p.name}<span className="cell-sub">{p.pathway ?? "Pathway not recorded"}</span></td>
+                                  {noUnit
+                                    ? <td data-label="First unit asked">{p.firstUnit ?? "Not recorded"}<span className="cell-sub">{p.firstResponse ?? "No answer recorded"}</span></td>
+                                    : <td data-label="Area or floor">{p.floor ?? "Not recorded"}</td>}
+                                  <td data-label="Admitted" className="nowrap">{day(p.admitted)}</td>
+                                  <td data-label="Stay so far" className="nowrap">{p.admitted === null ? "Not recorded" : days(daysBetween(p.admitted, now))}</td>
+                                  <td data-label="Ready to leave since" className="nowrap">{p.nctr === null ? "Not ready" : day(p.nctr)}</td>
+                                  <td data-label="Discharge booked" className="nowrap">{p.booked === null ? "No date" : day(p.booked)}</td>
+                                  <td data-label="Note">{p.status ?? ""}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -122,35 +159,6 @@ function Page() {
       <ChartCard wide title="Why people who are ready to leave are still in a bed" columns={["Recorded delay reason", "People"]} rows={reasons.map((r) => [r.name, r.count])}>
         <BarList items={reasons} />
       </ChartCard>
-      <section className="lead-section" aria-labelledby="in-bed-heading">
-        <h2 id="in-bed-heading">Who is in a bed</h2>
-        <div className="field capacity-unit">
-          <label htmlFor="capacity-unit">Unit</label>
-          <select id="capacity-unit" value={chosen} onChange={(event) => setUnit(event.target.value)}>
-            {units.filter((u) => u.inBed > 0).map((u) => <option key={u.unit} value={u.unit}>{u.unit} ({u.inBed})</option>)}
-          </select>
-        </div>
-        <p className="queue-showing" role="status">Showing {inBed.length} {inBed.length === 1 ? "person" : "people"} in {chosen}, longest stay first</p>
-        <div className="panel table-panel">
-          <table className="data-table">
-            <caption className="visually-hidden">People in a bed in {chosen}</caption>
-            <thead><tr><th scope="col">Patient</th><th scope="col">Area or floor</th><th scope="col">Admitted</th><th scope="col">Stay so far</th><th scope="col">Ready to leave since</th><th scope="col">Discharge booked</th><th scope="col">Note</th></tr></thead>
-            <tbody>
-              {inBed.map((p) => (
-                <tr key={p.name}>
-                  <td data-label="Patient">{p.name}<span className="cell-sub">{p.pathway ?? "Pathway not recorded"}</span></td>
-                  <td data-label="Area or floor">{p.floor ?? "Not recorded"}</td>
-                  <td data-label="Admitted" className="nowrap">{day(p.admitted)}</td>
-                  <td data-label="Stay so far" className="nowrap">{p.admitted === null ? "Not recorded" : days(daysBetween(p.admitted, now))}</td>
-                  <td data-label="Ready to leave since" className="nowrap">{p.nctr === null ? "Not ready" : day(p.nctr)}</td>
-                  <td data-label="Discharge booked" className="nowrap">{p.booked === null ? "No date" : day(p.booked)}</td>
-                  <td data-label="Note">{p.status ?? ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
     </div>
   );
 }

@@ -22,9 +22,12 @@ describe("the hub List extract", () => {
     expect(first).toMatchObject({ nhsNumber: "9000000018", hospital: "DCHS Community Hospital", ward: "Alton ward", pathway: "P3: Long Term Nursing", initialDecision: "P3 - Long term nursing", destination: "P1 - Home with PVI" });
     expect(list.find((r) => r.name === "Dummy Patient 0003")).toMatchObject({ homeArea: "Amber Valley", primaryReason: "A. Information missing", secondaryReasons: ["Cognition, capacity and wishes"] });
   });
-  it("counts anyone with an actual discharge date as closed, and nobody else unless the List says so", () => {
-    expect(list.filter((r) => r.actualDischarge !== null).every((r) => r.status === STATUS.closed && r.closedAt !== null)).toBe(true);
-    expect(list.filter((r) => r.status === STATUS.closed)).toHaveLength(264);
+  it("shows anyone with an actual discharge date as Discharge Confirmed unless the List has them closed", () => {
+    const left = list.filter((r) => r.actualDischarge !== null);
+    expect(left).toHaveLength(200);
+    expect(left.every((r) => r.status === STATUS.confirmed || r.status === STATUS.closed)).toBe(true);
+    expect(left.filter((r) => r.status === STATUS.confirmed)).toHaveLength(199);
+    expect(list.filter((r) => r.status === STATUS.closed)).toHaveLength(65);
     expect(list.filter((r) => queueOf(r) === "Pre-triage")).toHaveLength(1);
   });
   it("puts no event in the future", () => {

@@ -6,8 +6,6 @@ import { HUB_ROWS, type HubRow, type When } from "./hubList.rows";
 
 /** Turns the hub's List extract into the referrals the app works with. Dates move with the clock, so the extract always looks as if it was taken just now. */
 const MIN = 60_000, DAY = 24 * 60 * MIN;
-/** Someone with an actual discharge date has left hospital, so the app counts them as closed even where the List's status was not changed. */
-export const DISCHARGED_COUNTS_AS_CLOSED = true;
 export const FIRST_LIST_ID = 2001;
 
 const TIDY: Record<string, string> = { "STS - Shorth Term Service": "STS - Short Term Service" };
@@ -33,7 +31,9 @@ export function hubListReferrals(now: number, stories: Referral[]): Referral[] {
     const hospital = tidy(row.hospital, HOSPITALS) ?? "Other", ward = row.ward ?? null;
     const infoRequestedAt = at(row.infoRequested), infoReceivedAt = at(row.infoReceived), triagedAt = at(row.triaged), retriagedAt = at(row.retriaged);
     const sentToBrokerageAt = at(row.brokerage), provisionConfirmedAt = at(row.provision), actualDischarge = at(row.discharged);
-    const closed = row.status === STATUS.closed || (DISCHARGED_COUNTS_AS_CLOSED && actualDischarge !== null);
+    const closed = row.status === STATUS.closed;
+    /** The user's choice: someone with an actual discharge date who isn't marked closed shows as "Discharge Confirmed". */
+    const status = !closed && actualDischarge !== null ? STATUS.confirmed : row.status;
     const p2 = /^P2/.test(row.pathway ?? ""), sourcing: Role = p2 ? "P2 sourcing" : "ASC sourcing";
     const timeline: TimelineEvent[] = [{ at: received, by: story.document.referrer, role: "Referrer", kind: "received", text: `Referral received from ${hospital}${ward ? `, ${ward}` : ""}.` }];
     const log = (when: number | null, by: string | undefined, role: Role, kind: EventKind, text: string) => { if (when !== null && when <= now) timeline.push({ at: when, by: by ?? "Not recorded", role, kind, text }); };
@@ -50,7 +50,7 @@ export function hubListReferrals(now: number, stories: Referral[]): Referral[] {
     return {
       id: FIRST_LIST_ID + i, name: row.name, nhsNumber: row.nhs ?? null, mosaicPin: null, homeArea: tidy(row.homeArea, HOME_AREAS), hospital, ward, currentWard: row.currentWard ?? null,
       received, nctrDate: at(row.nctr), plannedDischarge: at(row.planned),
-      status: closed ? STATUS.closed : row.status, pathway: row.pathway ?? null, initialDecision: tidy(row.decision, INITIAL_DECISIONS),
+      status, pathway: row.pathway ?? null, initialDecision: tidy(row.decision, INITIAL_DECISIONS),
       acceptedFirstTime: row.accepted ?? null, primaryReason: row.primary ?? null, secondaryReasons: (row.secondary ?? "").split(";#").filter(Boolean), askedFor: row.asked ?? "",
       infoRequestedAt, infoReceivedAt, preTriage: null, preTriageBy: row.preTriageBy ?? null,
       triagedAt, retriagedAt, triagedBy: row.triagedBy ?? null, secondPractitioner: null, rationale: "", escalated: false, escalationReason: "",

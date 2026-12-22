@@ -9,7 +9,7 @@ import { errorMessage } from "@/lib/format";
 import { permissions, usePermissions } from "@/lib/permissions";
 
 const navigation = [
-  { to: "/today", label: "Today" },
+  { to: "/today", label: "Current State Opportunity" },
   { to: "/queues", label: "Queues" },
   { to: "/capacity", label: "P2 capacity" },
   { to: "/new", label: "New referral" },

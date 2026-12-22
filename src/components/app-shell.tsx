@@ -11,6 +11,7 @@ import { permissions, usePermissions } from "@/lib/permissions";
 const navigation = [
   { to: "/today", label: "Today" },
   { to: "/queues", label: "Queues" },
+  { to: "/capacity", label: "P2 capacity" },
   { to: "/new", label: "New referral" },
   { to: "/lead", label: "Shift lead" },
   { to: "/insights", label: "Insights" },

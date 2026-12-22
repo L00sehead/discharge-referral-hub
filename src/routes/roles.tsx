@@ -181,7 +181,7 @@ function Page() {
       <section aria-labelledby="other-heading" className="lead-section">
         <h2 id="other-heading">What can’t be changed here</h2>
         <ul className="plain-list other-list">
-          <li>Apart from queues set to “Cannot view”, every role can open every screen. <Link to="/today">Today</Link>, <Link to="/insights">Insights</Link>, <Link to="/quick-wins">Quick wins</Link> and <Link to="/approach">The approach</Link> have nothing to edit.</li>
+          <li>Apart from queues set to “Cannot view”, every role can open every screen. <Link to="/today">Today</Link>, <Link to="/capacity">P2 capacity</Link>, <Link to="/insights">Insights</Link>, <Link to="/quick-wins">Quick wins</Link> and <Link to="/approach">The approach</Link> have nothing to edit.</li>
           <li>Only the person holding a referral can save its form. The person holding it, or the shift lead, can put it back in the queue.</li>
           <li>The roles the demo starts with can’t be removed, and only the Admin role can change these settings.</li>
         </ul>

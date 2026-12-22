@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApproachRouteImport } from './routes/approach'
+import { Route as CapacityRouteImport } from './routes/capacity'
 import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as LeadRouteImport } from './routes/lead'
 import { Route as NewRouteImport } from './routes/new'
@@ -29,6 +30,11 @@ const IndexRoute = IndexRouteImport.update({
 const ApproachRoute = ApproachRouteImport.update({
   id: '/approach',
   path: '/approach',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CapacityRoute = CapacityRouteImport.update({
+  id: '/capacity',
+  path: '/capacity',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InsightsRoute = InsightsRouteImport.update({
@@ -80,6 +86,7 @@ const ReferralIdRoute = ReferralIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/approach': typeof ApproachRoute
+  '/capacity': typeof CapacityRoute
   '/insights': typeof InsightsRoute
   '/lead': typeof LeadRoute
   '/new': typeof NewRoute
@@ -93,6 +100,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/approach': typeof ApproachRoute
+  '/capacity': typeof CapacityRoute
   '/insights': typeof InsightsRoute
   '/lead': typeof LeadRoute
   '/new': typeof NewRoute
@@ -107,6 +115,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/approach': typeof ApproachRoute
+  '/capacity': typeof CapacityRoute
   '/insights': typeof InsightsRoute
   '/lead': typeof LeadRoute
   '/new': typeof NewRoute
@@ -122,6 +131,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/approach'
+    | '/capacity'
     | '/insights'
     | '/lead'
     | '/new'
@@ -135,6 +145,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/approach'
+    | '/capacity'
     | '/insights'
     | '/lead'
     | '/new'
@@ -148,6 +159,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/approach'
+    | '/capacity'
     | '/insights'
     | '/lead'
     | '/new'
@@ -162,6 +174,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApproachRoute: typeof ApproachRoute
+  CapacityRoute: typeof CapacityRoute
   InsightsRoute: typeof InsightsRoute
   LeadRoute: typeof LeadRoute
   NewRoute: typeof NewRoute
@@ -187,6 +200,13 @@ declare module '@tanstack/react-router' {
       path: '/approach'
       fullPath: '/approach'
       preLoaderRoute: typeof ApproachRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/capacity': {
+      id: '/capacity'
+      path: '/capacity'
+      fullPath: '/capacity'
+      preLoaderRoute: typeof CapacityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/insights': {
@@ -258,6 +278,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApproachRoute: ApproachRoute,
+  CapacityRoute: CapacityRoute,
   InsightsRoute: InsightsRoute,
   LeadRoute: LeadRoute,
   NewRoute: NewRoute,

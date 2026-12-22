@@ -1,20 +1,51 @@
-/** Synthetic community-bed examples, not records from MS Lists or real providers. */
-export const COMMUNITY_BEDS = [
-  { unit: "Meadow community unit", area: "Demo area A", occupied: 16, available: 4, unavailable: 0, note: "Beds available" },
-  { unit: "Brookside community unit", area: "Demo area A", occupied: 14, available: 2, unavailable: 2, note: "Two beds temporarily unavailable" },
-  { unit: "Willow community unit", area: "Demo area B", occupied: 12, available: 0, unavailable: 0, note: "No beds available" },
-  { unit: "Orchard community unit", area: "Demo area B", occupied: 15, available: 5, unavailable: 0, note: "Beds available" },
-  { unit: "Hillside community unit", area: "Demo area C", occupied: 10, available: 3, unavailable: 3, note: "Three beds temporarily unavailable" },
-  { unit: "Riverside community unit", area: "Demo area C", occupied: 11, available: 2, unavailable: 1, note: "One bed temporarily unavailable" },
-] as const;
+import { P2_ROWS, type P2Row } from "@/data/p2Tracker.rows";
+import { DESTINATIONS } from "@/domain/listChoices";
 
-type BedCounts = { occupied: number; available: number; unavailable: number };
+/** One view of P2 beds, worked out from the P2 tracker List. The tracker has no bed totals, so this shows beds in use and what is coming, not free beds. */
+const DAY = 24 * 60 * 60_000;
+export type P2State = "In a bed" | "Due in" | "Waiting";
+export interface P2Person {
+  name: string; hospital: string | null; pathway: string | null; unit: string | null; floor: string | null; state: P2State; status: string | null; transfer: string | null;
+  firstUnit: string | null; firstResponse: string | null; rejection: string | null; delayReason: string | null;
+  sourcing: number | null; planned: number | null; admitted: number | null; nctr: number | null; booked: number | null; edd: number | null;
+}
+export const NO_UNIT = "Unit not recorded";
+/** Admitted means in a bed; accepted by a unit but not yet admitted means due in; otherwise still waiting for a unit. */
+export const stateOf = (row: P2Row): P2State => (row.admitted !== undefined ? "In a bed" : row.unit ? "Due in" : "Waiting");
 
-export function capacityTotals(units: readonly BedCounts[]) {
-  const totals = units.reduce((sum, unit) => ({
-    occupied: sum.occupied + unit.occupied,
-    available: sum.available + unit.available,
-    unavailable: sum.unavailable + unit.unavailable,
-  }), { occupied: 0, available: 0, unavailable: 0 });
-  return { ...totals, total: totals.occupied + totals.available + totals.unavailable };
+export function p2People(now: number, rows: readonly P2Row[] = P2_ROWS): P2Person[] {
+  const start = new Date(now); start.setHours(0, 0, 0, 0); const today = start.getTime();
+  const at = (days: number | undefined) => (days === undefined ? null : today + days * DAY);
+  return rows.map((row) => ({
+    name: row.name, hospital: row.hospital ?? null, pathway: row.pathway ?? null, unit: row.unit ?? null, floor: row.floor ?? null, state: stateOf(row), status: row.status ?? null, transfer: row.transfer ?? null,
+    firstUnit: row.firstUnit ?? null, firstResponse: row.firstResponse ?? null, rejection: row.rejection ?? null, delayReason: row.delayReason ?? null,
+    sourcing: at(row.sourcing), planned: at(row.planned), admitted: at(row.admitted), nctr: at(row.nctr), booked: at(row.booked), edd: at(row.edd),
+  }));
+}
+/** P2a or P2b, read from the app's list of discharge destinations (for example "P2a - Bennerley Fields"). */
+export function unitType(unit: string): string {
+  const first = unit.split(" ")[0] ?? unit;
+  return DESTINATIONS.find((d) => /^P2[ab] - /.test(d) && d.includes(first))?.slice(0, 3) ?? "P2";
+}
+const median = (n: number[]) => { if (!n.length) return null; const s = [...n].sort((a, b) => a - b), m = Math.floor(s.length / 2); return s.length % 2 ? (s[m] ?? 0) : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2; };
+export const daysBetween = (then: number, now: number) => Math.max(0, Math.floor((now - then) / DAY));
+
+export interface UnitSummary { unit: string; type: string; inBed: number; dueIn: number; ready: number; booked: number; medianStay: number | null }
+export function unitSummaries(people: P2Person[], now: number): UnitSummary[] {
+  const names = [...new Set(people.filter((p) => p.state !== "Waiting").map((p) => p.unit ?? NO_UNIT))];
+  return names.map((unit) => {
+    const here = people.filter((p) => (p.unit ?? NO_UNIT) === unit), inBed = here.filter((p) => p.state === "In a bed");
+    return { unit, type: unit === NO_UNIT ? "" : unitType(unit), inBed: inBed.length, dueIn: here.filter((p) => p.state === "Due in").length, ready: inBed.filter((p) => p.nctr !== null).length,
+      booked: inBed.filter((p) => p.booked !== null).length, medianStay: median(inBed.map((p) => daysBetween(p.admitted ?? now, now))) };
+  }).sort((a, b) => (a.unit === NO_UNIT ? 1 : b.unit === NO_UNIT ? -1 : a.type.localeCompare(b.type) || a.unit.localeCompare(b.unit)));
+}
+export function capacityTotals(people: P2Person[]) {
+  const inBed = people.filter((p) => p.state === "In a bed");
+  return { inBed: inBed.length, dueIn: people.filter((p) => p.state === "Due in").length, waiting: people.filter((p) => p.state === "Waiting").length, ready: inBed.filter((p) => p.nctr !== null).length, booked: inBed.filter((p) => p.booked !== null).length };
+}
+/** Why people who no longer need the bed are still in it, most common first. */
+export function delayReasons(people: P2Person[]): { name: string; count: number }[] {
+  const m = new Map<string, number>();
+  for (const p of people) if (p.state === "In a bed" && p.nctr !== null) { const name = p.delayReason ?? "Reason not recorded"; m.set(name, (m.get(name) ?? 0) + 1); }
+  return [...m].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
 }

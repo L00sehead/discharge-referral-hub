@@ -1,5 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { COMMUNITY_BEDS, capacityTotals } from "@/lib/p2-capacity";
+import { useMemo, useState } from "react";
+import { BarList, ChartCard } from "@/components/charts";
+import { Skeleton } from "@/components/form-fields";
+import { useDemo } from "@/data/store";
+import { useNow } from "@/hooks/use-now";
+import { formatDate } from "@/lib/format";
+import { capacityTotals, daysBetween, delayReasons, NO_UNIT, p2People, unitSummaries, type P2Person } from "@/lib/p2-capacity";
 
 export const Route = createFileRoute("/capacity")({
   head: () => ({
@@ -15,42 +21,130 @@ export const Route = createFileRoute("/capacity")({
   component: Page,
 });
 
+const LEAD = "A single view of P2 beds, worked out from the P2 tracker list.";
+const day = (ms: number | null) => (ms === null ? "Not recorded" : formatDate(ms));
+const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
+
 function Page() {
-  const totals = capacityTotals(COMMUNITY_BEDS);
+  const state = useDemo();
+  const now = useNow();
+  const [unit, setUnit] = useState("");
+  const people = useMemo(() => p2People(now), [now]);
+  const units = useMemo(() => unitSummaries(people, now), [people, now]);
+  if (!state.ready) return (<><h1>P2 bed capacity</h1><p className="lead">{LEAD}</p><Skeleton /></>);
+  const totals = capacityTotals(people), reasons = delayReasons(people);
+  const byName = (a: P2Person, b: P2Person) => a.name.localeCompare(b.name);
+  const dueIn = people.filter((p) => p.state === "Due in").sort((a, b) => (a.planned ?? Infinity) - (b.planned ?? Infinity) || byName(a, b));
+  const waiting = people.filter((p) => p.state === "Waiting").sort((a, b) => (a.sourcing ?? Infinity) - (b.sourcing ?? Infinity) || byName(a, b));
+  const chosen = unit || (units[0]?.unit ?? "");
+  const inBed = people.filter((p) => p.state === "In a bed" && (p.unit ?? NO_UNIT) === chosen).sort((a, b) => (a.admitted ?? 0) - (b.admitted ?? 0) || byName(a, b));
   return (
-    <div className="content-page">
+    <div className="content-page is-wide">
       <div>
         <h1>P2 bed capacity</h1>
-        <p className="lead">A single view of P2 community bed availability and status.</p>
+        <p className="lead">{LEAD}</p>
       </div>
       <section className="panel section-panel" aria-labelledby="capacity-data-heading">
-        <h2 id="capacity-data-heading">Synthetic community bed data</h2>
-        <p>All unit names, areas and bed figures below are made up for this demo. This is not a live capacity feed.</p>
-        <p>The intended source is the MS Lists “Daily Huddle-P2 Beds” tab. This demo uses synthetic data; the real list connection is planned for the Power Apps version.</p>
+        <h2 id="capacity-data-heading">About these figures</h2>
+        <p>These come from the synthetic copy of the P2 tracker, with dummy names. Dates are moved so the list looks as if it was taken today.</p>
+        <p>The tracker does not record how many beds each unit has, so this page shows beds in use and who is coming in, not free beds.</p>
       </section>
-      <dl className="figures is-compact" aria-label="Synthetic bed totals">
-        <div className="panel figure"><dt>Total beds</dt><dd>{totals.total}</dd></div>
-        <div className="panel figure"><dt>Available</dt><dd>{totals.available}</dd></div>
-        <div className="panel figure"><dt>Occupied</dt><dd>{totals.occupied}</dd></div>
-        <div className="panel figure"><dt>Temporarily unavailable</dt><dd>{totals.unavailable}</dd></div>
+      <dl className="figures is-compact" aria-label="P2 bed totals">
+        <div className="panel figure"><dt>In a P2 bed now</dt><dd>{totals.inBed}</dd></div>
+        <div className="panel figure"><dt>Accepted and due to come in</dt><dd>{totals.dueIn}</dd></div>
+        <div className="panel figure"><dt>Waiting for a unit to accept</dt><dd>{totals.waiting}</dd></div>
+        <div className="panel figure"><dt>In a bed but ready to leave</dt><dd>{totals.ready}</dd></div>
+        <div className="panel figure"><dt>Discharge date booked</dt><dd>{totals.booked}</dd></div>
       </dl>
-      <section className="lead-section" aria-labelledby="community-beds-heading">
-        <h2 id="community-beds-heading">Community beds</h2>
-        <p className="queue-blurb">Total beds includes occupied, available and temporarily unavailable beds. Available does not confirm suitability for a particular person.</p>
-        <div className="panel">
+      <section className="lead-section" aria-labelledby="units-heading">
+        <h2 id="units-heading">Beds by unit</h2>
+        <p className="queue-blurb">Ready to leave means the tracker has a date the person no longer needed the bed. Middle stay is for the people in a bed now.</p>
+        <div className="panel table-panel">
           <table className="data-table">
-            <caption className="visually-hidden">Synthetic P2 community bed availability and status by unit</caption>
-            <thead><tr><th scope="col">Community unit</th><th scope="col">Area</th><th scope="col">Total beds</th><th scope="col">Available</th><th scope="col">Occupied</th><th scope="col">Temporarily unavailable</th><th scope="col">Status</th></tr></thead>
+            <caption className="visually-hidden">P2 beds in use and expected arrivals, by unit</caption>
+            <thead><tr><th scope="col">Unit</th><th scope="col">Type</th><th scope="col">In a bed now</th><th scope="col">Due to come in</th><th scope="col">Ready to leave</th><th scope="col">Discharge booked</th><th scope="col">Middle stay so far</th></tr></thead>
             <tbody>
-              {COMMUNITY_BEDS.map((unit) => (
-                <tr key={unit.unit}>
-                  <td data-label="Community unit">{unit.unit}</td>
-                  <td data-label="Area">{unit.area}</td>
-                  <td data-label="Total beds">{capacityTotals([unit]).total}</td>
-                  <td data-label="Available"><strong>{unit.available}</strong></td>
-                  <td data-label="Occupied">{unit.occupied}</td>
-                  <td data-label="Temporarily unavailable">{unit.unavailable}</td>
-                  <td data-label="Status">{unit.note}</td>
+              {units.map((u) => (
+                <tr key={u.unit}>
+                  <td data-label="Unit"><strong>{u.unit}</strong></td>
+                  <td data-label="Type">{u.type || "Not recorded"}</td>
+                  <td data-label="In a bed now">{u.inBed}</td>
+                  <td data-label="Due to come in">{u.dueIn}</td>
+                  <td data-label="Ready to leave">{u.ready}</td>
+                  <td data-label="Discharge booked">{u.booked}</td>
+                  <td data-label="Middle stay so far">{u.medianStay === null ? "Nobody in a bed" : days(Math.round(u.medianStay))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <div className="chart-grid">
+        <section className="lead-section" aria-labelledby="due-heading">
+          <h2 id="due-heading">Accepted and due to come in</h2>
+          <div className="panel table-panel">
+            <table className="data-table">
+              <caption className="visually-hidden">People a unit has accepted who have not yet been admitted, soonest first</caption>
+              <thead><tr><th scope="col">Patient</th><th scope="col">Going to</th><th scope="col">Planned transfer</th><th scope="col">Transfer</th></tr></thead>
+              <tbody>
+                {dueIn.map((p) => (
+                  <tr key={p.name}>
+                    <td data-label="Patient">{p.name}<span className="cell-sub">From {p.hospital ?? "hospital not recorded"}</span></td>
+                    <td data-label="Going to">{p.unit}<span className="cell-sub">{p.pathway ?? "Pathway not recorded"}</span></td>
+                    <td data-label="Planned transfer" className="nowrap">{day(p.planned)}</td>
+                    <td data-label="Transfer">{p.transfer === "Yes" ? "Arranged" : (p.transfer ?? "Not recorded")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section className="lead-section" aria-labelledby="waiting-heading">
+          <h2 id="waiting-heading">Waiting for a unit to accept</h2>
+          <div className="panel table-panel">
+            <table className="data-table">
+              <caption className="visually-hidden">People with no unit yet, longest wait first</caption>
+              <thead><tr><th scope="col">Patient</th><th scope="col">Pathway</th><th scope="col">Waiting</th><th scope="col">First unit asked</th></tr></thead>
+              <tbody>
+                {waiting.map((p) => (
+                  <tr key={p.name}>
+                    <td data-label="Patient">{p.name}<span className="cell-sub">From {p.hospital ?? "hospital not recorded"}</span></td>
+                    <td data-label="Pathway">{p.pathway ?? "Not recorded"}</td>
+                    <td data-label="Waiting" className="nowrap">{p.sourcing === null ? "Not recorded" : days(daysBetween(p.sourcing, now))}</td>
+                    <td data-label="First unit asked">{p.firstUnit ?? "None yet"}<span className="cell-sub">{p.firstUnit ? (p.firstResponse ? `${p.firstResponse}${p.rejection ? `: ${p.rejection}` : ""}` : "No answer recorded") : ""}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <ChartCard wide title="Why people who are ready to leave are still in a bed" columns={["Recorded delay reason", "People"]} rows={reasons.map((r) => [r.name, r.count])}>
+        <BarList items={reasons} />
+      </ChartCard>
+      <section className="lead-section" aria-labelledby="in-bed-heading">
+        <h2 id="in-bed-heading">Who is in a bed</h2>
+        <div className="field capacity-unit">
+          <label htmlFor="capacity-unit">Unit</label>
+          <select id="capacity-unit" value={chosen} onChange={(event) => setUnit(event.target.value)}>
+            {units.filter((u) => u.inBed > 0).map((u) => <option key={u.unit} value={u.unit}>{u.unit} ({u.inBed})</option>)}
+          </select>
+        </div>
+        <p className="queue-showing" role="status">Showing {inBed.length} {inBed.length === 1 ? "person" : "people"} in {chosen}, longest stay first</p>
+        <div className="panel table-panel">
+          <table className="data-table">
+            <caption className="visually-hidden">People in a bed in {chosen}</caption>
+            <thead><tr><th scope="col">Patient</th><th scope="col">Area or floor</th><th scope="col">Admitted</th><th scope="col">Stay so far</th><th scope="col">Ready to leave since</th><th scope="col">Discharge booked</th><th scope="col">Note</th></tr></thead>
+            <tbody>
+              {inBed.map((p) => (
+                <tr key={p.name}>
+                  <td data-label="Patient">{p.name}<span className="cell-sub">{p.pathway ?? "Pathway not recorded"}</span></td>
+                  <td data-label="Area or floor">{p.floor ?? "Not recorded"}</td>
+                  <td data-label="Admitted" className="nowrap">{day(p.admitted)}</td>
+                  <td data-label="Stay so far" className="nowrap">{p.admitted === null ? "Not recorded" : days(daysBetween(p.admitted, now))}</td>
+                  <td data-label="Ready to leave since" className="nowrap">{p.nctr === null ? "Not ready" : day(p.nctr)}</td>
+                  <td data-label="Discharge booked" className="nowrap">{p.booked === null ? "No date" : day(p.booked)}</td>
+                  <td data-label="Note">{p.status ?? ""}</td>
                 </tr>
               ))}
             </tbody>

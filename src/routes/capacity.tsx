@@ -26,7 +26,7 @@ function Page() {
       <section className="panel section-panel" aria-labelledby="capacity-data-heading">
         <h2 id="capacity-data-heading">Synthetic community bed data</h2>
         <p>All unit names, areas and bed figures below are made up for this demo. This is not a live capacity feed.</p>
-        <p>The intended source is the MS Lists “Daily Huddle-P2 Beds” tab. These example columns will be matched to that tab when the template is supplied.</p>
+        <p>The intended source is the MS Lists “Daily Huddle-P2 Beds” tab. This demo uses synthetic data; the real list connection is planned for the Power Apps version.</p>
       </section>
       <dl className="figures is-compact" aria-label="Synthetic bed totals">
         <div className="panel figure"><dt>Total beds</dt><dd>{totals.total}</dd></div>

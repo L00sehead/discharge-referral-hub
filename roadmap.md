@@ -1,3 +1,3 @@
 # Open tasks
 
-- Match the synthetic P2 community-bed view to the actual Daily Huddle-P2 Beds columns; waiting for the template/export.
+- Connect P2 capacity to Daily Huddle-P2 Beds in the future Power Apps version. Keep this demo synthetic; no patient-level export is requested.

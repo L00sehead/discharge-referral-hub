@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "run_id": "01a2c288-e2d3-7ddc-99dd-ab3f23b42d65",
+  "refreshed_at": "2026-12-29T16:01:55.88104766Z",
+  "nudged_at": "2026-12-29T15:34:28.473Z",
+  "title": "Next steps to get patients home or into care promptly",
+  "period": "22 to 29 December 2026",
+  "window": {
+    "from": "2026-12-22",
+    "to": "2026-12-29",
+    "visits": 1
+  },
+  "reports": [],
+  "steps": []
+}
